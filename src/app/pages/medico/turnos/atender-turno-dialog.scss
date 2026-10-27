@@ -1,0 +1,31 @@
+.dialog-form {
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 480px;
+}
+
+.resumen-paciente {
+  background: var(--mat-sys-surface-variant);
+  color: var(--mat-sys-on-surface-variant);
+  padding: 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font: var(--mat-sys-body-medium);
+}
+
+.alerta-advertencia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: #fff3e0;
+  color: #e65100;
+  font: var(--mat-sys-body-small);
+}

@@ -1,0 +1,92 @@
+.contenedor-pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.encabezado-pagina {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.titulo-pagina {
+  font: var(--mat-sys-headline-medium);
+  margin: 0;
+}
+
+.subtitulo-pagina {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.tarjeta-filtros {
+  background: var(--mat-sys-surface);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: 16px 16px 8px;
+  margin-bottom: 20px;
+}
+
+.grilla-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.acciones-filtros {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.tabla-contenedor,
+.tabla-responsive {
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface);
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  min-width: 800px;
+  width: 100%;
+}
+
+.tabla-ancho-completo {
+  width: 100%;
+}
+
+.mat-column-acciones {
+  width: 80px;
+  min-width: 80px;
+  text-align: center;
+}
+
+.col-acciones {
+  width: 80px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chip-admin {
+  --mat-chip-label-text-color: var(--mat-sys-on-primary-container);
+  background-color: var(--mat-sys-primary-container);
+}
+
+.chip-medico {
+  --mat-chip-label-text-color: var(--mat-sys-on-tertiary-container);
+  background-color: var(--mat-sys-tertiary-container);
+}
+
+.chip-operador {
+  --mat-chip-label-text-color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-secondary-container);
+}
+
+.chip-paciente {
+  --mat-chip-label-text-color: var(--mat-sys-on-surface-variant);
+  background-color: var(--mat-sys-surface-variant);
+}

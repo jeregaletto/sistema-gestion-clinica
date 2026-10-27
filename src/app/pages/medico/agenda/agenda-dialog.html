@@ -1,0 +1,109 @@
+<h2 mat-dialog-title>
+  {{ esEdicion ? 'Editar rango horario' : 'Nuevo rango horario' }}
+</h2>
+
+@if (guardando()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<mat-dialog-content>
+  @if (error(); as msj) {
+    <div class="alerta-error" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ msj }}</span>
+    </div>
+  }
+
+  @if (tieneTurnosConfirmados) {
+    <div class="alerta-advertencia" role="alert">
+      <mat-icon>info</mat-icon>
+      <span>
+        Este rango horario posee turnos confirmados. No se puede modificar la fecha, especialidad ni sede.
+        Ajuste únicamente los horarios de entrada y salida.
+      </span>
+    </div>
+  }
+
+  <form [formGroup]="form" class="form dialog-form" (ngSubmit)="guardar()">
+    <!-- Fecha -->
+    <mat-form-field appearance="outline">
+      <mat-label>Fecha</mat-label>
+      <input matInput [matDatepicker]="picker" formControlName="fecha" required />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+      @if (form.controls['fecha'].hasError('required')) {
+        <mat-error>La fecha es obligatoria</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- Horarios -->
+    <div class="fila-doble">
+      <mat-form-field appearance="outline">
+        <mat-label>Hora de entrada</mat-label>
+        <input matInput type="time" formControlName="hora_entrada" required />
+        @if (form.controls['hora_entrada'].hasError('required')) {
+          <mat-error>La hora de entrada es obligatoria</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Hora de salida</mat-label>
+        <input matInput type="time" formControlName="hora_salida" required />
+        @if (form.controls['hora_salida'].hasError('required')) {
+          <mat-error>La hora de salida es obligatoria</mat-error>
+        }
+        @if (form.controls['hora_salida'].hasError('noPosterior')) {
+          <mat-error>La salida debe ser posterior a la entrada</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (form.hasError('horarioInvalido')) {
+      <div class="mensaje-error-inline">
+        <mat-icon>error_outline</mat-icon>
+        <span>La hora de salida debe ser posterior a la de entrada.</span>
+      </div>
+    }
+
+    <!-- Sede -->
+    <mat-form-field appearance="outline">
+      <mat-label>Sede de atención</mat-label>
+      <mat-select formControlName="id_sede" required>
+        @for (s of data.sedes; track s.id) {
+          <mat-option [value]="s.id">{{ s.nombre }} ({{ s.direccion }})</mat-option>
+        }
+      </mat-select>
+      @if (form.controls['id_sede'].hasError('required')) {
+        <mat-error>La sede es obligatoria</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- Especialidad (del propio médico) -->
+    <mat-form-field appearance="outline">
+      <mat-label>Especialidad</mat-label>
+      <mat-select formControlName="id_especialidad" required>
+        @for (e of data.especialidades; track e.id) {
+          <mat-option [value]="e.id">{{ e.descripcion }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls['id_especialidad'].hasError('required')) {
+        <mat-error>La especialidad es obligatoria</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="guardando()" (click)="dialogRef.close(false)">
+    Cancelar
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    color="primary"
+    [disabled]="form.invalid || guardando()"
+    (click)="guardar()"
+  >
+    Guardar
+  </button>
+</mat-dialog-actions>

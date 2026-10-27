@@ -1,0 +1,130 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Auditoría del Sistema</h1>
+      <p class="subtitulo-pagina">Registro cronológico de operaciones críticas realizadas</p>
+    </div>
+  </header>
+
+  <!-- Filtros -->
+  <div class="tarjeta-filtros mat-elevation-z1">
+    <div class="grilla-filtros">
+      <!-- Filtro Usuario -->
+      <mat-form-field appearance="outline">
+        <mat-label>Usuario</mat-label>
+        <mat-select [value]="filtroUsuario()" (selectionChange)="cambioUsuario($event.value)">
+          <mat-option [value]="''">Todos los usuarios</mat-option>
+          @for (u of usuarios(); track u.id) {
+            <mat-option [value]="u.id">
+              {{ u.apellido }}, {{ u.nombre }} ({{ obtenerRolLabel(u.rol) }})
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Filtro Entidad -->
+      <mat-form-field appearance="outline">
+        <mat-label>Entidad auditada</mat-label>
+        <mat-select [value]="filtroEntidad()" (selectionChange)="cambioEntidad($event.value)">
+          <mat-option [value]="''">Todas las entidades</mat-option>
+          @for (e of entidades; track e) {
+            <mat-option [value]="e">
+              {{ e | titlecase }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Rango de fechas -->
+      <mat-form-field appearance="outline">
+        <mat-label>Rango de fechas</mat-label>
+        <mat-date-range-input [formGroup]="rangoFechas" [rangePicker]="rangePicker">
+          <input matStartDate formControlName="inicio" placeholder="Desde" />
+          <input matEndDate formControlName="fin" placeholder="Hasta" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+        <mat-date-range-picker #rangePicker />
+      </mat-form-field>
+    </div>
+
+    <div class="acciones-filtros">
+      <button mat-button type="button" (click)="limpiarFiltros()">
+        <mat-icon>clear_all</mat-icon>
+        Limpiar filtros
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla y estado -->
+  <app-estado-lista
+    [cargando]="cargando()"
+    [error]="error()"
+    [vacio]="registros().length === 0"
+    mensajeVacio="No se encontraron eventos de auditoría para los filtros aplicados."
+    iconoVacio="policy"
+    (reintentar)="cargar()"
+  >
+    <div class="tabla-contenedor mat-elevation-z1">
+      <table mat-table [dataSource]="registros()" class="tabla-ancho-completo">
+        <!-- Fecha y hora -->
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Fecha y hora</th>
+          <td mat-cell *matCellDef="let r" class="col-fecha">
+            {{ formatearFecha(r.fecha) }}
+          </td>
+        </ng-container>
+
+        <!-- Usuario -->
+        <ng-container matColumnDef="usuario">
+          <th mat-header-cell *matHeaderCellDef>Usuario</th>
+          <td mat-cell *matCellDef="let r">
+            <div class="usuario-celda">
+              <strong>{{ r.usuario_nombre_completo }}</strong>
+              <small class="texto-secundario">{{ obtenerRolLabel(r.usuario_rol) }}</small>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Acción -->
+        <ng-container matColumnDef="accion">
+          <th mat-header-cell *matHeaderCellDef>Acción</th>
+          <td mat-cell *matCellDef="let r">
+            <mat-chip-set>
+              <mat-chip [class]="'chip-accion-' + r.accion.toLowerCase()">
+                {{ r.accion }}
+              </mat-chip>
+            </mat-chip-set>
+          </td>
+        </ng-container>
+
+        <!-- Entidad -->
+        <ng-container matColumnDef="entidad">
+          <th mat-header-cell *matHeaderCellDef>Entidad</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="entidad-tag">{{ r.entidad | uppercase }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Detalle -->
+        <ng-container matColumnDef="detalle">
+          <th mat-header-cell *matHeaderCellDef>Detalle</th>
+          <td mat-cell *matCellDef="let r" class="col-detalle">
+            {{ r.detalle }}
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let row; columns: columnas"></tr>
+      </table>
+
+      <mat-paginator
+        [length]="total()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        [pageIndex]="pageIndex()"
+        (page)="cambioPagina($event)"
+        aria-label="Paginación de auditoría"
+      />
+    </div>
+  </app-estado-lista>
+</div>

@@ -1,0 +1,207 @@
+<h2 mat-dialog-title>
+  {{ esEdicion ? 'Editar usuario' : 'Nuevo usuario' }}
+</h2>
+
+@if (guardando()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<mat-dialog-content>
+  @if (error(); as msj) {
+    <div class="alerta-error" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ msj }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" class="form dialog-form" (ngSubmit)="guardar()">
+    <!-- Rol / Tipo -->
+    @if (esEdicion && usuario) {
+      <div class="rol-fijo">
+        <span class="etiqueta-rol">Tipo de usuario:</span>
+        <mat-chip highlighted>{{ ROL_LABEL[usuario.rol] }}</mat-chip>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo de usuario</mat-label>
+        <mat-select formControlName="rol" required>
+          @for (r of rolesDisponibles; track r.valor) {
+            <mat-option [value]="r.valor">{{ r.label }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls['rol'].hasError('required')) {
+          <mat-error>El tipo de usuario es obligatorio</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <div class="fila-doble">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="nombre" maxlength="30" required />
+        @if (form.controls['nombre'].hasError('required')) {
+          <mat-error>El nombre es obligatorio</mat-error>
+        }
+        @if (form.controls['nombre'].hasError('maxlength')) {
+          <mat-error>Máximo 30 caracteres</mat-error>
+        }
+        @if (form.controls['nombre'].hasError('pattern')) {
+          <mat-error>Solo se permiten letras</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Apellido</mat-label>
+        <input matInput formControlName="apellido" maxlength="30" required />
+        @if (form.controls['apellido'].hasError('required')) {
+          <mat-error>El apellido es obligatorio</mat-error>
+        }
+        @if (form.controls['apellido'].hasError('maxlength')) {
+          <mat-error>Máximo 30 caracteres</mat-error>
+        }
+        @if (form.controls['apellido'].hasError('pattern')) {
+          <mat-error>Solo se permiten letras</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="fila-doble">
+      <mat-form-field appearance="outline">
+        <mat-label>DNI</mat-label>
+        <input matInput formControlName="dni" maxlength="8" required />
+        @if (form.controls['dni'].hasError('required')) {
+          <mat-error>El DNI es obligatorio</mat-error>
+        }
+        @if (form.controls['dni'].hasError('pattern')) {
+          <mat-error>7 u 8 dígitos numéricos</mat-error>
+        }
+        @if (form.controls['dni'].hasError('duplicado')) {
+          <mat-error>El DNI ya se encuentra registrado</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" maxlength="30" required />
+        @if (form.controls['email'].hasError('required')) {
+          <mat-error>El email es obligatorio</mat-error>
+        }
+        @if (form.controls['email'].hasError('email')) {
+          <mat-error>Email inválido</mat-error>
+        }
+        @if (form.controls['email'].hasError('maxlength')) {
+          <mat-error>Máximo 30 caracteres</mat-error>
+        }
+        @if (form.controls['email'].hasError('duplicado')) {
+          <mat-error>El email ya se encuentra registrado</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="fila-doble">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ esEdicion ? 'Contraseña (opcional)' : 'Contraseña' }}</mat-label>
+        <input matInput type="password" formControlName="password" [required]="!esEdicion" />
+        @if (form.controls['password'].hasError('required')) {
+          <mat-error>La contraseña es obligatoria</mat-error>
+        }
+        @if (form.controls['password'].hasError('minlength')) {
+          <mat-error>Mínimo 6 caracteres</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Teléfono</mat-label>
+        <input matInput formControlName="telefono" maxlength="10" placeholder="6 a 10 dígitos" required />
+        @if (form.controls['telefono'].hasError('required')) {
+          <mat-error>El teléfono es obligatorio</mat-error>
+        }
+        @if (form.controls['telefono'].hasError('pattern')) {
+          <mat-error>Debe contener entre 6 y 10 dígitos numéricos</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Fecha de nacimiento</mat-label>
+      <input
+        matInput
+        [matDatepicker]="picker"
+        [max]="maxFechaNacimiento"
+        formControlName="fechaNacimiento"
+        required
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+      @if (form.controls['fechaNacimiento'].hasError('required')) {
+        <mat-error>La fecha de nacimiento es obligatoria</mat-error>
+      }
+      @if (form.controls['fechaNacimiento'].hasError('futura')) {
+        <mat-error>No puede ser una fecha futura</mat-error>
+      }
+      @if (form.controls['fechaNacimiento'].hasError('muyAntigua')) {
+        <mat-error>Fecha demasiado antigua</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- Sede (operador / médico) -->
+    @if (form.get('id_sede')?.enabled) {
+      <mat-form-field appearance="outline">
+        <mat-label>Sede asignada</mat-label>
+        <mat-select formControlName="id_sede" required>
+          @for (s of sedes(); track s.id) {
+            <mat-option [value]="s.id">{{ s.nombre }} ({{ s.direccion }})</mat-option>
+          }
+        </mat-select>
+        @if (form.get('id_sede')?.hasError('required')) {
+          <mat-error>La sede es obligatoria</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <!-- Especialidades (médico) -->
+    @if (form.get('especialidades')?.enabled) {
+      <mat-form-field appearance="outline">
+        <mat-label>Especialidades</mat-label>
+        <mat-select formControlName="especialidades" multiple required>
+          @for (e of especialidades(); track e.id) {
+            <mat-option [value]="e.id">{{ e.descripcion }}</mat-option>
+          }
+        </mat-select>
+        @if (form.get('especialidades')?.hasError('required') || form.get('especialidades')?.hasError('minEspecialidades')) {
+          <mat-error>Debe seleccionar al menos 1 especialidad</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <!-- Cobertura (paciente) -->
+    @if (form.get('id_cobertura')?.enabled) {
+      <mat-form-field appearance="outline">
+        <mat-label>Cobertura médica</mat-label>
+        <mat-select formControlName="id_cobertura" required>
+          @for (c of coberturas(); track c.id) {
+            <mat-option [value]="c.id">{{ c.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (form.get('id_cobertura')?.hasError('required')) {
+          <mat-error>La cobertura es obligatoria</mat-error>
+        }
+      </mat-form-field>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="guardando()" (click)="dialogRef.close(false)">
+    Cancelar
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    color="primary"
+    [disabled]="form.invalid || guardando()"
+    (click)="guardar()"
+  >
+    Guardar
+  </button>
+</mat-dialog-actions>

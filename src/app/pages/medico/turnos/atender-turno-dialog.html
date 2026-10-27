@@ -1,0 +1,105 @@
+<h2 mat-dialog-title>
+  {{ esCargaHistorialDirecta ? 'Cargar historial clínico' : 'Atención de turno y carga de historial' }}
+</h2>
+
+@if (guardando()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<mat-dialog-content>
+  <!-- Resumen del paciente -->
+  <div class="resumen-paciente">
+    <div><strong>Paciente:</strong> {{ data.turno.paciente }}</div>
+    <div><strong>Hora del turno:</strong> {{ data.turno.hora }} hs</div>
+    @if (data.turno.cobertura) {
+      <div><strong>Cobertura:</strong> {{ data.turno.cobertura }}</div>
+    }
+  </div>
+
+  @if (error(); as msj) {
+    <div class="alerta-error" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ msj }}</span>
+    </div>
+  }
+
+  @if (advertencia(); as adv) {
+    <div class="alerta-advertencia" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span>{{ adv }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" class="form dialog-form" (ngSubmit)="guardar()">
+    <mat-form-field appearance="outline">
+      <mat-label>Diagnóstico</mat-label>
+      <textarea
+        matInput
+        formControlName="diagnostico"
+        rows="3"
+        maxlength="255"
+        required
+        placeholder="Diagnóstico del paciente..."
+      ></textarea>
+      @if (form.controls['diagnostico'].hasError('required')) {
+        <mat-error>El diagnóstico es obligatorio</mat-error>
+      }
+      @if (form.controls['diagnostico'].hasError('maxlength')) {
+        <mat-error>Máximo 255 caracteres</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Tratamiento</mat-label>
+      <textarea
+        matInput
+        formControlName="tratamiento"
+        rows="3"
+        maxlength="255"
+        required
+        placeholder="Indicaciones y tratamiento prescrito..."
+      ></textarea>
+      @if (form.controls['tratamiento'].hasError('required')) {
+        <mat-error>El tratamiento es obligatorio</mat-error>
+      }
+      @if (form.controls['tratamiento'].hasError('maxlength')) {
+        <mat-error>Máximo 255 caracteres</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Observaciones (opcional)</mat-label>
+      <textarea
+        matInput
+        formControlName="observaciones"
+        rows="2"
+        maxlength="255"
+        placeholder="Observaciones adicionales..."
+      ></textarea>
+      @if (form.controls['observaciones'].hasError('maxlength')) {
+        <mat-error>Máximo 255 caracteres</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="guardando()" (click)="cerrar()">
+    Cancelar
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    color="primary"
+    [disabled]="form.invalid || guardando()"
+    (click)="guardar()"
+  >
+    @if (advertencia()) {
+      Reintentar guardar historial clínico
+    } @else if (paso1Completado()) {
+      Guardar historial clínico
+    } @else {
+      Marcar como atendido y guardar historial
+    }
+  </button>
+</mat-dialog-actions>
