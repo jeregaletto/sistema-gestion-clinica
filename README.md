@@ -1,145 +1,233 @@
-# Sistema de Gestión Clínica — Módulo Frontend (Semanas 2 a 4)
+# Clínica Virtual — Frontend (entrega final)
 
-Frontend del **Sistema de Gestión Clínica** desarrollado con **Angular 21** y **Angular Material 3**. Consume la API REST del backend disponible en `http://localhost:3000`.
+Frontend del sistema de gestión de la clínica, desarrollado con **Angular 21** y **Angular Material 21**.
+Consume la API REST del backend (repositorio `entrega-backend`, rama `entrega-backend-4`).
 
-Este repositorio contiene la implementación completa correspondiente a los requerimientos de las **Semanas 2 a 4**, abarcando:
-* **Portal de Administración**: Gestión integral de catálogos (Sedes, Especialidades, Coberturas), administración de usuarios con perfiles dinámicos y responsividad avanzada, registro cronológico de auditoría y dashboard de reportes estadísticos con gráficos interactivos.
-* **Portal del Médico**: Configuración de agenda médica diaria por rangos horarios con validación estricta, y control de turnos programados con acordeón expandible, cancelación y flujo secuencial de atención clínica con diagnóstico y tratamiento.
-
----
-
-## 1. Stack Tecnológico
-
-* **Framework**: **Angular 21** (`@angular/core` ^21.2.0)
-  * Arquitectura **100% Zoneless** (`provideExperimentalZonelessChangeDetection` / reactividad pura mediante Signals).
-  * Componentes **100% Standalone** sin `NgModule`.
-  * Estado reactivo gestionado con **Angular Signals** (`signal`, `computed`, `input`, `output`, `effect`).
-  * Estructuras de control modernas (`@if`, `@else if`, `@else`, `@for ... track`).
-  * Formularios Reactivos tipados (`ReactiveFormsModule`).
-* **Componentes UI y Diseño**: **Angular Material 3 / CDK** (^21.2.14) con personalización de paletas, `MatTable`, `MatPaginator`, `MatDialog`, `MatSnackBar`, chips de estado y layout adaptativo.
-* **Librería de Gráficos (Requerimiento Obligatorio)**: **Chart.js 4.6.1**
-  * Integración mediante un **componente wrapper nativo** (`Grafico` / `app-grafico`) desarrollado a medida para ser plenamente compatible con el ciclo de vida y la reactividad por Signals de Angular 21 Zoneless (evitando incompatibilidades de paquetes desactualizados como `ng2-charts`).
-* **Lenguaje**: **TypeScript 5.9** en modo estricto (`strict: true`, target `ES2022`).
-* **Cliente HTTP y Flujos Asíncronos**: `provideHttpClient` con `withInterceptors` y **RxJS 7.8** para tuberías reactivas de red (`debounceTime`, `distinctUntilChanged`, `forkJoin`, `finalize`).
+Incluye todas las funcionalidades de los cuatro roles: administración (sedes, especialidades,
+coberturas, usuarios, auditoría y reportes), médico (agenda, turnos programados e historias
+clínicas), operador (agenda y turnos de su sede, alta de pacientes y asignación de turnos) y
+paciente (solicitar turno, mis turnos y mis datos), más las notificaciones para todos los roles.
 
 ---
 
-## 2. Requisitos Previos y Entorno
+## 1. Versiones utilizadas
 
-1. **Node.js**: Versión `20.x` o superior recomendada (probado en entornos LTS `v20.19.4` y `v22.x`).
-2. **npm**: Gestor de paquetes incluido con Node.js (versión 10+).
-3. **Backend de la Clínica**: Servidor API REST en ejecución en `http://localhost:3000` con CORS habilitado para peticiones originadas en `http://localhost:4200`.
+| Herramienta      | Versión |
+| ---------------- | ------- |
+| Node.js          | 20.19.4 (compatible con `^20.19.0`, `^22.12.0` y `^24.0.0`) |
+| npm              | 10.8.2  |
+| Angular CLI      | 21.2.26 |
+| Angular          | 21.2.25 |
+| Angular Material | 21.2.14 |
+| TypeScript       | 5.9.3   |
+| RxJS             | 7.8.2   |
+| **Chart.js** (gráficos) | 4.6.1 |
+| MySQL (backend)  | 8.x     |
+
+### Librería de gráficos
+
+Se usa **[Chart.js](https://www.chartjs.org/) 4.6.1**, integrada con un componente propio
+(`src/app/shared/grafico/grafico.ts`, selector `app-grafico`) en lugar de `ng2-charts`, para que sea
+compatible con Angular 21 sin zone.js. Se usa en **Reportes** (barras por especialidad y torta por sede).
 
 ---
 
-## 3. Instalación y Ejecución
+## 2. Levantar el sistema desde cero
 
-Siga los siguientes pasos desde la raíz del proyecto (`entrega-frontend-1`):
+Se necesitan Node.js, npm y un servidor MySQL 8 en ejecución.
 
-### 3.1 Instalar dependencias
+### 2.1 Base de datos
+
+Desde la carpeta del backend, ejecutar el script que crea la base `clinica` con el esquema y los
+datos de prueba (borra la base si ya existía):
+
 ```bash
+mysql -u root -p < sql/clinica.sql
+```
+
+Las fechas de agendas y turnos del script son relativas al día en que se ejecuta (`CURDATE()`),
+así siempre hay agenda para hoy y los próximos días. Si se quieren datos "frescos" otro día,
+basta con volver a ejecutarlo.
+
+### 2.2 Backend
+
+```bash
+cd entrega-backend
+git checkout entrega-backend-4
 npm install
+cp .env.example .env    # y completar los valores
+npm run dev             # o: npm start
 ```
 
-### 3.2 Iniciar servidor de desarrollo
+Variables de entorno (`.env` del backend):
+
+| Variable         | Ejemplo        | Descripción |
+| ---------------- | -------------- | ----------- |
+| `PORT`           | `3000`         | Puerto de la API (el front espera `3000`) |
+| `DB_HOST`        | `localhost`    | Host de MySQL |
+| `DB_PORT`        | `3306`         | Puerto de MySQL |
+| `DB_USER`        | `root`         | Usuario de MySQL |
+| `DB_PASSWORD`    | `contraseña`   | Contraseña de MySQL |
+| `DB_NAME`        | `clinica`      | Nombre de la base (la crea `sql/clinica.sql`) |
+| `JWT_SECRET`     | `codigo_jwt`   | Clave para firmar los tokens |
+| `JWT_EXPIRES_IN` | `24h`          | Vigencia del token |
+
+La API queda en <http://localhost:3000> (documentación Swagger en <http://localhost:3000/api-docs>).
+El backend ya tiene CORS habilitado para `http://localhost:4200`.
+
+### 2.3 Frontend
+
 ```bash
-npm start
-# o alternativamente:
-ng serve
+cd entrega-frontend-1
+npm install
+ng serve        # o: npm start
 ```
-La aplicación quedará disponible en el navegador en:
-👉 **[http://localhost:4200](http://localhost:4200)**
 
-### 3.3 Verificación de compilación para producción
-```bash
-npm run build
+Abrir <http://localhost:4200>. Para compilar para producción: `ng build` (salida en `dist/clinica-front`).
+
+La URL de la API se define en un único lugar: [`src/environments/environment.ts`](src/environments/environment.ts)
+(`apiUrl: 'http://localhost:3000'`). El front no necesita otras variables de entorno.
+
+---
+
+## 3. Usuarios de prueba
+
+Contraseña de todos: **`Password123!`** (se ingresa con DNI y contraseña).
+
+| Rol           | Nombre          | DNI        | Para probar |
+| ------------- | --------------- | ---------- | ----------- |
+| Administrador | Marcos Gomez    | `18222333` | Catálogos, usuarios, auditoría y reportes |
+| Médico        | Martin Palermo  | `23456789` | Traumatología y Pediatría; atiende en **Sede Centro y Sede Norte** |
+| Médico        | Ana Lopez       | `20111222` | Traumatología, Sede Centro |
+| Médico        | Lucia Herrera   | `27890123` | Cardiología y Clínica Médica, Sede Norte |
+| Operador      | Juan Perez      | `15200548` | Operador de **Sede Centro** |
+| Operador      | Laura Diaz      | `30111444` | Operador de **Sede Norte** |
+| Paciente      | Franco Friggeri | `36000960` | Turnos confirmados, uno atendido con historial |
+| Paciente      | Carlos Gómez    | `40123456` | Turnos en los tres estados |
+
+La base de prueba incluye turnos **confirmados, cancelados y atendidos**, historiales clínicos y
+notificaciones sin leer.
+
+---
+
+## 4. Funcionalidades por rol
+
+Cada pantalla solo es accesible para su rol, tanto desde el menú como escribiendo la URL
+(`authGuard` + `rolGuard`); sin sesión se redirige al login.
+
+### Administrador (`/admin`)
+
+- **Sedes, especialidades y coberturas**: tabla con filtro de texto, alta y modificación en diálogo
+  con validaciones, baja con confirmación. Si el backend rechaza la baja por dependencias se muestra
+  su mensaje y la tabla no cambia.
+- **Usuarios**: listado paginado con filtros por nombre, apellido, tipo y sede. Alta de operadores,
+  médicos (con sede y especialidades) y administradores (sin sede); edición de cualquier usuario.
+- **Auditoría**: registros de altas, bajas y modificaciones, paginados y del más reciente al más
+  antiguo, con filtros por usuario, entidad y rango de fechas.
+- **Reportes**: turnos por especialidad (barras), turnos por sede (torta), ranking de médicos y tasa de
+  cancelación; un filtro de fechas actualiza todos los indicadores.
+
+### Médico (`/medico`)
+
+- **Mi agenda**: agenda del día (selector de fecha). Alta, modificación y baja de rangos horarios con
+  especialidad propia y sede a elección (preseleccionada la del médico); valida que la salida sea
+  posterior a la entrada. No permite eliminar rangos con turnos ni cambiar fecha/sede/especialidad
+  de un rango con turnos confirmados; el backend además rechaza dejar turnos fuera del horario.
+- **Turnos del día**: turnos de todas sus sedes con selector de fecha y filtro de sede; hora,
+  paciente, edad y sede. Al hacer click se despliega la nota. Acciones *Atender* (carga diagnóstico,
+  tratamiento y observaciones) y *Cancelar* con confirmación.
+- **Historias clínicas**: búsqueda de paciente por DNI o apellido y su historial, **solo con los
+  registros de los turnos que atendió el médico logueado**.
+
+### Operador (`/operador`)
+
+- **Agenda y turnos**: filtro de fecha (hoy) y sede (la suya); tabla de médicos con agenda con
+  especialidad y horario. *Nueva agenda* permite elegir cualquier médico (aunque no tenga agenda) y
+  cargarle un rango en su sede. Por fila: ✏️ editar la agenda del médico (agregar, modificar,
+  eliminar rangos) y 👁 ver sus turnos confirmados del día, con opción de cancelarlos.
+  En otras sedes la tabla es de solo lectura.
+- **Asignar turno**: busca al paciente y usa el mismo flujo paso a paso que "Solicitar turno" del
+  paciente (componente compartido `app-solicitar-turno`) con la sede fija en la del operador.
+- **Alta de paciente**: el mismo formulario y validaciones que el registro público (se reutiliza el
+  componente `Registro`).
+
+### Paciente (`/paciente`)
+
+- **Solicitar turno**: paso a paso especialidad → sede → médico → fecha → horario → nota y
+  confirmación. Cada paso filtra el siguiente: solo médicos de esa especialidad y sede, solo fechas con
+  agenda y horarios libres, y solo los horarios libres del día (turnos de 30 minutos). Antes de
+  confirmar se muestra un resumen con la cobertura registrada del paciente. Si el backend rechaza el
+  turno (por ejemplo, porque se ocupó), se muestra el motivo y se vuelve a la elección de horario.
+- **Mis turnos**: del más próximo al menos próximo, con estado diferenciado por color y detalle
+  desplegable (fecha completa, especialista, especialidad y sede). Los confirmados se pueden cancelar;
+  los atendidos muestran diagnóstico, tratamiento y observaciones.
+- **Mis datos**: todos los datos del paciente; solo se editan email, teléfono, cobertura y
+  contraseña (con repetición y validación de coincidencia).
+
+### Notificaciones (todos los roles)
+
+La campana del header muestra la cantidad de no leídas (sin contador si no hay). Al hacer click se
+despliega la lista, de la más reciente a la más antigua, con las no leídas resaltadas, y cada una se
+puede marcar como leída. El contador se actualiza al confirmar, cancelar o atender un turno sin
+recargar la página, y al navegar entre pantallas (para ver las generadas por otros usuarios).
+
+### Experiencia de uso y errores
+
+- Indicador de carga mientras se espera al backend y mensaje cuando un listado no tiene resultados
+  (`app-estado-lista`).
+- Fechas en formato local `dd/mm/aaaa` (locale `es-AR`).
+- Los errores del backend en altas, bajas y modificaciones se muestran con su mensaje; si el backend
+  no responde se informa "No se pudo conectar con el servidor" con opción de reintentar.
+- Si el token vence, se cierra la sesión y se lleva al login (`authInterceptor`).
+
+---
+
+## 5. Cambios en el backend para el frontend
+
+Rama `entrega-backend-4`. Todos respetan la respuesta uniforme `{ code, status, data }`, están
+protegidos por rol y documentados en `postman_collection.json` (carpeta *Cambios para el Frontend*).
+
+| Endpoint / cambio | Roles | Descripción |
+| ----------------- | ----- | ----------- |
+| `GET /medicos?especialidad=&sede=` | cualquiera con sesión | Médicos con sus especialidades (sin datos personales) |
+| `GET /sedes`, `GET /especialidades` | cualquiera con sesión | Lectura abierta; alta/baja/modificación siguen siendo de admin |
+| `GET /usuarios`, `POST /usuarios`, `PUT /usuarios/:id` | admin | Gestión de usuarios paginada, con auditoría |
+| `GET /disponibilidad/fechas?id_medico=&id_especialidad=&id_sede=` | paciente, operador, admin | **Nuevo.** Fechas (desde hoy) con agenda y horarios libres |
+| `GET /disponibilidad/horarios?id_medico=&id_especialidad=&id_sede=&fecha=` | paciente, operador, admin | **Nuevo.** Horarios libres del día (agenda menos turnos confirmados), sin datos de otros pacientes |
+| `GET /pacientes?q=` | operador, médico, admin | **Nuevo.** Búsqueda de pacientes por DNI o apellido |
+| `PUT /auth/perfil` | paciente | **Nuevo.** El paciente modifica solo email, contraseña (hasheada), teléfono y cobertura; queda en auditoría |
+| `POST /turnos` | paciente, operador, admin | Turnos de **30 minutos**: la hora debe ser un inicio de turno de la franja y futura (misma regla que la disponibilidad). El operador solo asigna turnos en su sede (403) |
+| `POST/PUT/DELETE /agenda` | admin, operador, médico | El operador solo gestiona la agenda de su sede (403). No se elimina un rango con turnos confirmados ni se lo modifica dejando turnos fuera del horario (400) |
+| `GET /agenda` | admin, operador, médico | Devuelve nombre del médico, especialidad, sede y cantidad de turnos |
+| `POST /historial-clinico` | médico | Se guarda la fecha del registro (`fecha` es `NOT NULL`) |
+| `sql/clinica.sql` | — | **Nuevo.** Crea la base completa desde cero con datos de prueba |
+
+---
+
+## 6. Estructura del proyecto
+
 ```
-Genera los bundles optimizados en `dist/clinica-front` verificando la ausencia total de errores de tipado o compilación de plantillas.
-
----
-
-## 4. Credenciales de Prueba
-
-Para la evaluación del sistema se encuentran disponibles los siguientes usuarios precargados en la base de datos:
-
-| Rol | DNI | Contraseña | Perfil y Alcance de Evaluación |
-|---|---|---|---|
-| **Administrador** | `18222333` | `Password123!` | Acceso completo a Catálogos, Gestión de Usuarios, Auditoría y Reportes |
-| **Médico** | `20111222` | `Password123!` | Acceso a Mi Agenda (creación de rangos) y Turnos Programados (atención/historial) |
-| **Operador** | `15200548` | `Password123!` | Gestión de turnos y pacientes asignados a su sede |
-| **Paciente** | `36000960` | `Password123!` | Consulta de perfil, turnos propios e historial clínico |
-
----
-
-## 5. Funcionalidades Implementadas y Reglas de Negocio
-
-### 5.1 Rol Administrador (`/admin`)
-
-#### 1. Catálogos del Sistema (`/admin/sedes`, `/admin/especialidades`, `/admin/coberturas`)
-* **CRUD Reactivo con Signals**: Tablas de Sedes, Especialidades y Coberturas con creación y edición mediante diálogos modales (`MatDialog`).
-* **Búsqueda reactiva en memoria**: Filtrado instantáneo por texto sin sobrecargar el backend.
-* **Confirmación de baja**: Diálogo modal de confirmación antes de ejecutar la eliminación.
-* **Integridad referencial y manejo de error 400**: Si una entidad posee dependencias activas (médicos asignados, agendas o turnos vinculados), el backend rechaza la operación con código `400`. El frontend intercepta el error mostrando el motivo exacto mediante `MatSnackBar` y **garantiza que la tabla no mute su estado local** manteniendo la coherencia de datos.
-
-#### 2. Gestión de Usuarios (`/admin/usuarios`)
-* **Paginación y búsqueda por servidor**: Tabla paginada (`MatPaginator`) con búsqueda con *debounce* de 400 ms en nombre y apellido, evitando ráfagas innecesarias al backend.
-* **Filtros combinados**: Filtrado por tipo de rol (`admin`, `medico`, `operador`, `paciente`) y por sede asignada.
-* **Alta dinámica según rol**:
-  * Si el rol seleccionado es `medico` u `operador`, la asignación de **sede es obligatoria**.
-  * Si el rol es `admin`, no requiere asignación de sede.
-  * Para el rol `medico`, se habilita la selección múltiple de especialidades médicas.
-* **Edición controlada**: Permite modificar datos personales, teléfono, sede y especialidades, pero el rol del usuario permanece inmutable para preservar la integridad de accesos.
-* **Maquetación responsiva avanzada**: Contenedor envolvente `.tabla-responsive` con desplazamiento horizontal (`overflow-x: auto`), ancho mínimo de tabla (`min-width: 800px`), columna visible de teléfono y columna de acciones (`.mat-column-acciones`) con ancho protegido de 80 px, impidiendo recortes al trabajar en pantalla dividida o dispositivos compactos.
-
-#### 3. Auditoría del Sistema (`/admin/auditoria`)
-* **Registro cronológico**: Visualización descendente de todos los eventos del sistema (`id`, fecha/hora, usuario, entidad y acción realizada).
-* **Identificación visual de acciones**: Chips con código semántico de colores para `ALTA`, `BAJA` y `MODIFICACION`.
-* **Filtros combinados**: Filtrado reactivo por usuario responsable, tipo de entidad afectada y rango de fechas (desde / hasta).
-* **Manejo de estados**: Integración con `app-estado-lista` para indicar estados de carga, error y listados vacíos sin resultados.
-
-#### 4. Reportes y Estadísticas (`/admin/reportes`)
-* **Carga paralela reactiva**: Uso de `forkJoin` de RxJS para consultar simultáneamente los 4 endpoints analíticos:
-  1. `GET /reportes/cancelaciones`: Tasa y porcentaje de cancelación global con tarjetas de métricas destacadas.
-  2. `GET /reportes/turnos-especialidad`: Distribución de turnos por especialidad.
-  3. `GET /reportes/turnos-sede`: Distribución de turnos por sede física.
-  4. `GET /reportes/medicos-mas-turnos`: Ranking de los 5 médicos con mayor volumen de atención con badge de posición.
-* **Filtro unificado por rango de fechas**: Control reactivo con `MatDateRangePicker` para recalcular las métricas del período seleccionado.
-* **Visualización con Chart.js 4.6.1**:
-  * **Gráfico de Barras** interactivo para turnos por especialidad.
-  * **Gráfico de Torta / Dona** para turnos distribuidos por sede con leyenda dinámica y tooltips contextuales.
-
----
-
-### 5.2 Rol Médico (`/medico`)
-
-#### 1. Mi Agenda Médica (`/medico/agenda`)
-* **Planificación por fecha**: Selector de fecha para consultar o configurar la agenda diaria (inicializado por defecto en el día actual).
-* **Alta y gestión de rangos horarios**:
-  * Creación de franjas de atención mediante diálogo modal.
-  * Validación reactiva estricta de coherencia horaria: la hora de salida debe ser estrictamente posterior a la hora de entrada (`hora_salida > hora_entrada`).
-  * Preselección inteligente de la sede por defecto y especialidad del profesional médico logueado.
-* **Protección de rangos con turnos**:
-  * Si un rango horario ya cuenta con turnos confirmados por pacientes (`turnos_confirmados > 0`), el sistema bloquea los campos estructurales (fecha, sede y especialidad) y desactiva el botón de eliminación para evitar inconsistencias de agenda.
-* **Maquetación responsiva**: Contenedor `.tabla-responsive` con `min-width: 750px` y columna de acciones protegida de 110 px para garantizar el acceso en pantallas divididas.
-
-#### 2. Turnos Programados (`/medico/turnos`)
-* **Listado cronológico**: Visualización de los turnos del día ordenados por proximidad horaria.
-* **Cálculo de edad en tiempo real**: Función utilitaria que calcula dinámicamente la edad del paciente en años a partir de su fecha de nacimiento (`YYYY-MM-DD`).
-* **Fila expandible / Acordeón de detalles**: Fila secundaria con `multiTemplateDataRows` que permite hacer clic en el turno para desplegar notas del paciente, cobertura médica y especialidad sin recargar la página.
-* **Cancelación de turnos**: Posibilidad de cancelar turnos confirmados con diálogo de confirmación y actualización reactiva de la tabla.
-* **Atención secuencial en dos pasos**:
-  1. **Paso 1**: Registro del cambio de estado del turno a través de `PUT /turnos/:id/atender`.
-  2. **Paso 2**: Apertura del diálogo clínico para la carga obligatoria del diagnóstico, tratamiento sugerido y observaciones del paciente, enviando un `POST /historial-clinico`.
-  * Si un turno fue atendido pero no llegó a completar su historial, la tabla muestra el botón de contingencia *"Cargar historial"* para regularizar la ficha del paciente.
-* **Maquetación responsiva**: Contenedor `.tabla-responsive` con `min-width: 850px` y columna de acciones protegida de 160 px para visualización cómoda de botones dobles ("Atender" y "Cancelar").
-
----
-
-## 6. Arquitectura y Buenas Prácticas de Desarrollo
-
-* **Zoneless Change Detection**: Se prescinde de `zone.js` en favor de la reactividad basada en Signals de Angular 21, optimizando los ciclos de renderizado y el consumo de memoria.
-* **Intercepción y Seguridad**:
-  * `authInterceptor`: Inyecta el token Bearer en cada petición HTTP, captura respuestas `401 Unauthorized` y desloguea de forma segura al usuario si el token expiró.
-  * `authGuard` y `rolGuard`: Control de acceso perimetral a nivel de enrutador según la sesión y los roles autorizados.
-* **Manejo Centralizado de Errores**: Utilidad `mensajeDeError` que normaliza códigos de estado (`0`, `400`, `401`, `403`, `404`, `500`) transformando las respuestas en mensajes claros y legibles para el usuario.
-* **Componente Compartido de Estado**: `app-estado-lista` unifica la experiencia visual en todas las vistas ante eventos de carga (`mat-spinner`), errores de red con botón de reintento, y estados vacíos (*empty states*) con iconografía semántica.
+src/
+├── environments/environment.ts      # URL base de la API (único lugar)
+└── app/
+    ├── core/
+    │   ├── config/menu.config.ts    # Opciones del menú por rol (también generan las rutas)
+    │   ├── guards/                  # authGuard, rolGuard, guestGuard
+    │   ├── interceptors/            # Token JWT y sesión vencida
+    │   ├── models/                  # Interfaces de la API
+    │   ├── services/                # Un servicio por recurso + NotificacionService (estado del contador)
+    │   └── utils/                   # Fechas, errores HTTP, títulos
+    ├── layout/                      # Header (con notificaciones), menú lateral y footer
+    ├── shared/
+    │   ├── buscador-pacientes/      # Búsqueda por DNI o apellido (médico y operador)
+    │   ├── solicitar-turno/         # Flujo paso a paso de turno (paciente y operador)
+    │   ├── estado-lista/            # Carga / error / vacío
+    │   ├── grafico/                 # Wrapper de Chart.js
+    │   └── confirm-dialog/
+    └── pages/
+        ├── admin/                   # sedes, especialidades, coberturas, usuarios, auditoria, reportes
+        ├── medico/                  # agenda, turnos, historias-clinicas
+        ├── operador/                # agendas, asignar-turno
+        ├── paciente/                # solicitar-turno, mis-turnos, mis-datos
+        └── home, login, registro, perfil, acceso-denegado, no-encontrada
+```

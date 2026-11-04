@@ -25,3 +25,38 @@ export interface TurnoProgramadoFiltros {
   fecha: string;
   id_sede?: number;
 }
+
+/** Turno del paciente (GET /turnos/mis-turnos): mismos datos que un turno programado. */
+export type MiTurno = TurnoProgramado;
+
+export interface TurnoRequest {
+  id_agenda: number;
+  hora: string; // HH:mm
+  nota: string; // máx 40
+  id_paciente?: number; // obligatorio cuando lo asigna un operador
+}
+
+export interface TurnoCreado {
+  id: number;
+  fecha: string;
+  hora: string;
+  estado: EstadoTurno;
+}
+
+/** Horario libre de un día (GET /disponibilidad/horarios). */
+export interface HorarioDisponible {
+  hora: string; // HH:mm
+  id_agenda: number;
+}
+
+export interface DisponibilidadHorarios {
+  fecha: string;
+  duracion_minutos: number;
+  horarios: HorarioDisponible[];
+}
+
+export interface DisponibilidadFiltros {
+  id_medico: number;
+  id_especialidad: number;
+  id_sede: number;
+}

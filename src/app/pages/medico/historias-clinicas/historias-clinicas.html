@@ -1,0 +1,53 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Historias clínicas</h1>
+      <p class="subtitulo-pagina">
+        Buscá un paciente para consultar los registros de los turnos que atendiste
+      </p>
+    </div>
+  </header>
+
+  <div class="tarjeta-filtros mat-elevation-z1">
+    <app-buscador-pacientes textoAccion="Ver historial" iconoAccion="folder_shared" (seleccionado)="seleccionar($event)" />
+  </div>
+
+  @if (paciente(); as p) {
+    <h2 class="titulo-seccion">
+      <mat-icon>person</mat-icon>
+      {{ p.apellido }}, {{ p.nombre }}
+      <span class="texto-secundario">— DNI {{ p.dni }} · {{ calcularEdad(p.fecha_nacimiento) }} años</span>
+    </h2>
+
+    <app-estado-lista
+      [cargando]="cargando()"
+      [error]="error()"
+      [vacio]="registros().length === 0"
+      mensajeVacio="No hay registros de historial clínico de turnos atendidos por vos para este paciente."
+      iconoVacio="folder_off"
+      (reintentar)="cargar()"
+    >
+      <div class="lista-registros">
+        @for (r of registros(); track r.id) {
+          <mat-card appearance="outlined">
+            <mat-card-header>
+              <mat-icon mat-card-avatar class="avatar">medical_information</mat-icon>
+              <mat-card-title>{{ formatearFecha(r.turno_fecha) }} — {{ r.turno_hora }} hs</mat-card-title>
+              <mat-card-subtitle>{{ r.especialidad_descripcion }} · {{ r.sede_nombre }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <dl class="datos">
+                <dt>Diagnóstico</dt>
+                <dd>{{ r.diagnostico }}</dd>
+                <dt>Tratamiento</dt>
+                <dd>{{ r.tratamiento || '—' }}</dd>
+                <dt>Observaciones</dt>
+                <dd>{{ r.observaciones || '—' }}</dd>
+              </dl>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    </app-estado-lista>
+  }
+</div>

@@ -107,3 +107,11 @@ export interface UsuarioActualizarRequest {
   id_cobertura?: number | null;
   especialidades?: number[];
 }
+
+/** Datos que el paciente puede modificar (PUT /auth/perfil). */
+export interface PerfilActualizarRequest {
+  email: string;
+  telefono: string;
+  id_cobertura: number;
+  password?: string;
+}

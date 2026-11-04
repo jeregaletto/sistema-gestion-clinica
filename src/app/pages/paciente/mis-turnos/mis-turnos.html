@@ -1,0 +1,152 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Mis turnos</h1>
+      <p class="subtitulo-pagina">Hacé click en un turno para ver su detalle</p>
+    </div>
+    <a mat-flat-button routerLink="/paciente/solicitar-turno">
+      <mat-icon>add</mat-icon>
+      Solicitar turno
+    </a>
+  </header>
+
+  <app-estado-lista
+    [cargando]="cargando()"
+    [error]="error()"
+    [vacio]="turnos().length === 0"
+    mensajeVacio="Todavía no tenés turnos."
+    iconoVacio="event_note"
+    (reintentar)="cargar()"
+  >
+    <div class="tabla-responsive mat-elevation-z1">
+      <table mat-table [dataSource]="turnos()" multiTemplateDataRows>
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Fecha</th>
+          <td mat-cell *matCellDef="let t">{{ formatearFecha(t.fecha) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="hora">
+          <th mat-header-cell *matHeaderCellDef>Hora</th>
+          <td mat-cell *matCellDef="let t">{{ t.hora }} hs</td>
+        </ng-container>
+        <ng-container matColumnDef="especialidad">
+          <th mat-header-cell *matHeaderCellDef>Especialidad</th>
+          <td mat-cell *matCellDef="let t">{{ t.especialidad }}</td>
+        </ng-container>
+        <ng-container matColumnDef="medico">
+          <th mat-header-cell *matHeaderCellDef>Especialista</th>
+          <td mat-cell *matCellDef="let t">{{ t.medico }}</td>
+        </ng-container>
+        <ng-container matColumnDef="sede">
+          <th mat-header-cell *matHeaderCellDef>Sede</th>
+          <td mat-cell *matCellDef="let t">{{ t.sede }}</td>
+        </ng-container>
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let t">
+            <mat-chip-set>
+              <mat-chip [class]="'chip-estado-' + t.estado">{{ t.estado | uppercase }}</mat-chip>
+            </mat-chip-set>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let t" class="col-acciones">
+            @if (t.estado === 'confirmado') {
+              <button mat-button (click)="cancelar(t)">
+                <mat-icon>event_busy</mat-icon>
+                Cancelar
+              </button>
+            }
+            <mat-icon class="texto-secundario">{{ filaExpandida() === t.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="detalle">
+          <td mat-cell *matCellDef="let t" [attr.colspan]="columnas.length">
+            <div class="panel-detalle" [class.abierto]="filaExpandida() === t.id">
+              <div class="detalle-contenido">
+                <div class="item-detalle">
+                  <mat-icon>event</mat-icon>
+                  <div>
+                    <span class="titulo-detalle">Fecha</span>
+                    <p class="valor-detalle">{{ fechaCompleta(t) }}</p>
+                  </div>
+                </div>
+                <div class="item-detalle">
+                  <mat-icon>person</mat-icon>
+                  <div>
+                    <span class="titulo-detalle">Especialista</span>
+                    <p class="valor-detalle">{{ t.medico }}</p>
+                  </div>
+                </div>
+                <div class="item-detalle">
+                  <mat-icon>medical_services</mat-icon>
+                  <div>
+                    <span class="titulo-detalle">Especialidad</span>
+                    <p class="valor-detalle">{{ t.especialidad }}</p>
+                  </div>
+                </div>
+                <div class="item-detalle">
+                  <mat-icon>apartment</mat-icon>
+                  <div>
+                    <span class="titulo-detalle">Sede</span>
+                    <p class="valor-detalle">{{ t.sede }}</p>
+                  </div>
+                </div>
+                <div class="item-detalle">
+                  <mat-icon>description</mat-icon>
+                  <div>
+                    <span class="titulo-detalle">Nota</span>
+                    <p class="valor-detalle">{{ t.nota || '—' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              @if (t.estado === 'atendido') {
+                @if (historialPorTurno().get(t.id); as h) {
+                  <div class="detalle-contenido">
+                    <div class="item-detalle">
+                      <mat-icon>medical_information</mat-icon>
+                      <div>
+                        <span class="titulo-detalle">Diagnóstico</span>
+                        <p class="valor-detalle">{{ h.diagnostico }}</p>
+                      </div>
+                    </div>
+                    <div class="item-detalle">
+                      <mat-icon>medication</mat-icon>
+                      <div>
+                        <span class="titulo-detalle">Tratamiento</span>
+                        <p class="valor-detalle">{{ h.tratamiento || '—' }}</p>
+                      </div>
+                    </div>
+                    <div class="item-detalle">
+                      <mat-icon>notes</mat-icon>
+                      <div>
+                        <span class="titulo-detalle">Observaciones</span>
+                        <p class="valor-detalle">{{ h.observaciones || '—' }}</p>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="detalle-contenido texto-secundario">
+                    El médico todavía no cargó el historial clínico de este turno.
+                  </div>
+                }
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columnas"
+          class="fila-clickeable"
+          [class.fila-expandida]="filaExpandida() === row.id"
+          (click)="alternar(row.id, $event)"
+        ></tr>
+        <tr mat-row *matRowDef="let row; columns: ['detalle']" class="fila-secundaria-detalle"></tr>
+      </table>
+    </div>
+  </app-estado-lista>
+</div>

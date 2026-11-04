@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
+  FormGroupDirective,
   ReactiveFormsModule,
   ValidationErrors,
   ValidatorFn,
@@ -75,11 +76,11 @@ export class Registro {
 
   protected readonly form = inject(FormBuilder).group(
     {
-      nombre: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(SOLO_LETRAS)]],
-      apellido: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(SOLO_LETRAS)]],
+      nombre: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(SOLO_LETRAS)]],
+      apellido: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(SOLO_LETRAS)]],
       dni: ['', [Validators.required, Validators.pattern(/^\d{7,8}$/)]],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
-      telefono: ['', [Validators.pattern(/^[\d\s()+-]{6,20}$/)]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(30)]],
+      telefono: ['', [Validators.required, Validators.pattern(/^\d{6,10}$/)]],
       fechaNacimiento: [null as Date | null, [Validators.required, fechaNacimientoValida]],
       idCobertura: [null as number | null, Validators.required],
       password: ['', [Validators.required, Validators.minLength(6)]],
@@ -95,6 +96,10 @@ export class Registro {
   protected readonly error = signal<string | null>(null);
   protected readonly ocultarPassword = signal(true);
   protected readonly hoy = new Date();
+
+  /** El mismo formulario lo usa el operador para dar de alta pacientes desde su sección. */
+  protected readonly esOperador = computed(() => this.auth.rol() === 'operador');
+  private readonly formDirective = viewChild.required(FormGroupDirective);
 
   ngOnInit(): void {
     this.cargarCoberturas();
@@ -130,12 +135,21 @@ export class Registro {
         email: v.email!.trim(),
         password: v.password!,
         fecha_nacimiento: aFechaIso(v.fechaNacimiento!),
-        telefono: v.telefono?.trim() || null,
+        telefono: v.telefono!.trim(),
         id_cobertura: v.idCobertura!,
       })
       .pipe(finalize(() => this.enviando.set(false)))
       .subscribe({
         next: (usuario) => {
+          if (this.esOperador()) {
+            this.snackBar.open(
+              `Paciente ${usuario.apellido}, ${usuario.nombre} dado de alta con éxito.`,
+              'Cerrar',
+              { duration: 6000 },
+            );
+            this.formDirective().resetForm();
+            return;
+          }
           this.snackBar.open('¡Registro exitoso! Ya podés iniciar sesión.', 'Cerrar', { duration: 6000 });
           this.router.navigate(['/login'], { queryParams: { dni: usuario.dni } });
         },

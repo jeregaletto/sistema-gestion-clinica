@@ -15,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { finalize } from 'rxjs';
 import { Sede } from '../../../core/models/sede.model';
 import { TurnoProgramado } from '../../../core/models/turno.model';
+import { NotificacionService } from '../../../core/services/notificacion.service';
 import { SedeService } from '../../../core/services/sede.service';
 import { TurnoService } from '../../../core/services/turno.service';
 import { aFechaIso } from '../../../core/utils/fecha-adapter';
@@ -48,6 +49,7 @@ export class Turnos implements OnInit {
   private readonly sedeService = inject(SedeService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly notificaciones = inject(NotificacionService);
 
   // Filtros
   protected readonly fechaControl = new FormControl<Date>(parsearFechaIso(hoyIso()));
@@ -163,6 +165,7 @@ export class Turnos implements OnInit {
           );
         }
         this.cargar();
+        this.notificaciones.refrescar();
       }
     });
   }
@@ -188,6 +191,7 @@ export class Turnos implements OnInit {
         next: () => {
           this.snackBar.open('Turno cancelado con éxito.', 'Cerrar', { duration: 4000 });
           this.cargar();
+          this.notificaciones.refrescar();
         },
         error: (err) => {
           this.snackBar.open(

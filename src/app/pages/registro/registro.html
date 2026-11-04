@@ -3,8 +3,10 @@
     <mat-progress-bar mode="indeterminate" />
   }
   <mat-card-header>
-    <mat-card-title>Registro de paciente</mat-card-title>
-    <mat-card-subtitle>Completá tus datos para crear tu cuenta</mat-card-subtitle>
+    <mat-card-title>{{ esOperador() ? 'Alta de paciente' : 'Registro de paciente' }}</mat-card-title>
+    <mat-card-subtitle>
+      {{ esOperador() ? 'Completá los datos del paciente para crear su cuenta' : 'Completá tus datos para crear tu cuenta' }}
+    </mat-card-subtitle>
   </mat-card-header>
 
   <mat-card-content>
@@ -24,7 +26,7 @@
         } @else if (form.controls.nombre.hasError('pattern')) {
           <mat-error>El nombre solo puede contener letras.</mat-error>
         } @else if (form.controls.nombre.hasError('maxlength')) {
-          <mat-error>Máximo 50 caracteres.</mat-error>
+          <mat-error>Máximo 30 caracteres.</mat-error>
         }
       </mat-form-field>
 
@@ -36,7 +38,7 @@
         } @else if (form.controls.apellido.hasError('pattern')) {
           <mat-error>El apellido solo puede contener letras.</mat-error>
         } @else if (form.controls.apellido.hasError('maxlength')) {
-          <mat-error>Máximo 50 caracteres.</mat-error>
+          <mat-error>Máximo 30 caracteres.</mat-error>
         }
       </mat-form-field>
 
@@ -76,16 +78,21 @@
           <mat-error>El email es obligatorio.</mat-error>
         } @else if (form.controls.email.hasError('email')) {
           <mat-error>Ingresá un email válido (ej: nombre&#64;mail.com).</mat-error>
+        } @else if (form.controls.email.hasError('maxlength')) {
+          <mat-error>Máximo 30 caracteres.</mat-error>
         } @else if (form.controls.email.hasError('duplicado')) {
           <mat-error>Este email ya se encuentra registrado.</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Teléfono (opcional)</mat-label>
-        <input matInput formControlName="telefono" type="tel" autocomplete="tel" />
-        @if (form.controls.telefono.hasError('pattern')) {
-          <mat-error>Ingresá un teléfono válido.</mat-error>
+        <mat-label>Teléfono</mat-label>
+        <input matInput formControlName="telefono" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" />
+        <mat-hint>Solo números, entre 6 y 10 dígitos</mat-hint>
+        @if (form.controls.telefono.hasError('required')) {
+          <mat-error>El teléfono es obligatorio.</mat-error>
+        } @else if (form.controls.telefono.hasError('pattern')) {
+          <mat-error>Ingresá entre 6 y 10 dígitos, sin espacios.</mat-error>
         }
       </mat-form-field>
 
@@ -153,11 +160,19 @@
       </mat-form-field>
 
       <div class="completo acciones">
-        <a mat-button routerLink="/login">Ya tengo cuenta</a>
-        <button mat-flat-button type="submit" [disabled]="enviando()">
-          <mat-icon>person_add</mat-icon>
-          Registrarme
-        </button>
+        @if (esOperador()) {
+          <a mat-button routerLink="/operador/asignar-turno">Ir a asignar turno</a>
+          <button mat-flat-button type="submit" [disabled]="enviando()">
+            <mat-icon>person_add</mat-icon>
+            Dar de alta
+          </button>
+        } @else {
+          <a mat-button routerLink="/login">Ya tengo cuenta</a>
+          <button mat-flat-button type="submit" [disabled]="enviando()">
+            <mat-icon>person_add</mat-icon>
+            Registrarme
+          </button>
+        }
       </div>
     </form>
   </mat-card-content>

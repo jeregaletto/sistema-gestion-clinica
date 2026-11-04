@@ -25,6 +25,20 @@
   }
 
   <form [formGroup]="form" class="form dialog-form" (ngSubmit)="guardar()">
+    @if (eligeMedico) {
+      <mat-form-field appearance="outline">
+        <mat-label>Médico</mat-label>
+        <mat-select formControlName="id_medico" required>
+          @for (m of data.medicos; track m.id) {
+            <mat-option [value]="m.id">{{ m.apellido }}, {{ m.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls['id_medico'].hasError('required')) {
+          <mat-error>El médico es obligatorio</mat-error>
+        }
+      </mat-form-field>
+    }
+
     <!-- Fecha -->
     <mat-form-field appearance="outline">
       <mat-label>Fecha</mat-label>
@@ -82,7 +96,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Especialidad</mat-label>
       <mat-select formControlName="id_especialidad" required>
-        @for (e of data.especialidades; track e.id) {
+        @for (e of especialidades(); track e.id) {
           <mat-option [value]="e.id">{{ e.descripcion }}</mat-option>
         }
       </mat-select>

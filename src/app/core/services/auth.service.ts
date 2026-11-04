@@ -7,6 +7,7 @@ import {
   LoginRequest,
   LoginResponse,
   Perfil,
+  PerfilActualizarRequest,
   RegistroRequest,
   UsuarioRegistrado,
   UsuarioSesion,
@@ -45,6 +46,20 @@ export class AuthService {
 
   getPerfil(): Observable<Perfil> {
     return this.http.get<ApiResponse<Perfil>>(`${this.url}/perfil`).pipe(map(({ data }) => data));
+  }
+
+  /** Actualiza los datos del paciente logueado y refresca el email guardado en la sesión. */
+  actualizarPerfil(datos: PerfilActualizarRequest): Observable<Perfil> {
+    return this.http.put<ApiResponse<Perfil>>(`${this.url}/perfil`, datos).pipe(
+      map(({ data }) => data),
+      tap((perfil) => {
+        const actual = this._usuario();
+        if (!actual) return;
+        const usuario = { ...actual, email: perfil.email };
+        localStorage.setItem(USUARIO_KEY, JSON.stringify(usuario));
+        this._usuario.set(usuario);
+      }),
+    );
   }
 
   logout(): void {

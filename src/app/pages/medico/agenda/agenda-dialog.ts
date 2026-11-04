@@ -18,6 +18,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 import { AgendaItem, AgendaRequest } from '../../../core/models/agenda.model';
 import { Especialidad } from '../../../core/models/especialidad.model';
+import { Medico } from '../../../core/models/medico.model';
 import { Sede } from '../../../core/models/sede.model';
 import { AgendaService } from '../../../core/services/agenda.service';
 import { aFechaIso, parsearFechaIso } from '../../../core/utils/fecha';
@@ -26,7 +27,9 @@ import { mensajeDeError } from '../../../core/utils/http-error';
 export interface AgendaDialogData {
   rango?: AgendaItem;
   fechaPredeterminada: Date;
-  idMedico: number;
+  /** Médico dueño de la agenda. Si no se indica, se elige de `medicos` (alta de agenda del operador). */
+  idMedico?: number;
+  medicos?: Medico[];
   especialidades: Especialidad[];
   sedes: Sede[];
   idSedeUsuario: number | null;
@@ -74,11 +77,17 @@ export class AgendaDialog implements OnInit {
 
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly especialidades = signal<Especialidad[]>(this.data.especialidades);
 
   protected form!: FormGroup;
 
   get esEdicion(): boolean {
     return !!this.data.rango;
+  }
+
+  /** El médico se elige en el formulario solo si no viene dado. */
+  get eligeMedico(): boolean {
+    return !this.data.idMedico && !!this.data.medicos;
   }
 
   get tieneTurnosConfirmados(): boolean {
@@ -93,6 +102,7 @@ export class AgendaDialog implements OnInit {
 
     this.form = this.fb.group(
       {
+        id_medico: [this.data.idMedico ?? null, [Validators.required]],
         fecha: [
           { value: fecha, disabled: this.tieneTurnosConfirmados },
           [Validators.required],
@@ -110,6 +120,13 @@ export class AgendaDialog implements OnInit {
       },
       { validators: horarioValido },
     );
+
+    // Al elegir el médico se ofrecen solo sus especialidades
+    this.form.get('id_medico')!.valueChanges.subscribe((idMedico: number | null) => {
+      const especialidades = this.data.medicos?.find((m) => m.id === idMedico)?.especialidades ?? [];
+      this.especialidades.set(especialidades);
+      this.form.get('id_especialidad')!.setValue(especialidades[0]?.id ?? null);
+    });
   }
 
   guardar(): void {
@@ -123,7 +140,7 @@ export class AgendaDialog implements OnInit {
       fecha: aFechaIso(val.fecha),
       hora_entrada: val.hora_entrada,
       hora_salida: val.hora_salida,
-      id_medico: this.data.idMedico,
+      id_medico: Number(val.id_medico),
       id_especialidad: Number(val.id_especialidad),
       id_sede: Number(val.id_sede),
     };

@@ -10,13 +10,12 @@ export interface MenuItem {
 /**
  * Opciones del menú de cada rol. A partir de esta configuración se generan
  * tanto el menú lateral como las rutas de cada sección (ver app.routes.ts).
- * Las funcionalidades de semanas futuras apuntan por ahora a "En construcción".
  */
 export const MENU_POR_ROL: Record<Rol, MenuItem[]> = {
   paciente: [
     { label: 'Solicitar turno', icon: 'event_available', path: 'solicitar-turno' },
     { label: 'Mis turnos', icon: 'event_note', path: 'mis-turnos' },
-    { label: 'Mi historia clínica', icon: 'folder_shared', path: 'historia-clinica' },
+    { label: 'Mis datos', icon: 'badge', path: 'mis-datos' },
   ],
   medico: [
     { label: 'Mi agenda', icon: 'calendar_month', path: 'agenda' },
@@ -24,9 +23,9 @@ export const MENU_POR_ROL: Record<Rol, MenuItem[]> = {
     { label: 'Historias clínicas', icon: 'folder_shared', path: 'historias-clinicas' },
   ],
   operador: [
-    { label: 'Gestión de turnos', icon: 'event_note', path: 'turnos' },
-    { label: 'Agendas médicas', icon: 'calendar_month', path: 'agendas' },
-    { label: 'Pacientes', icon: 'groups', path: 'pacientes' },
+    { label: 'Agenda y turnos', icon: 'calendar_month', path: 'agendas' },
+    { label: 'Asignar turno', icon: 'event_available', path: 'asignar-turno' },
+    { label: 'Alta de paciente', icon: 'person_add', path: 'pacientes' },
   ],
   admin: [
     { label: 'Sedes', icon: 'apartment', path: 'sedes' },
