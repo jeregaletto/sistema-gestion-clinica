@@ -30,6 +30,7 @@ export class Perfil {
 
   protected readonly perfil = signal<PerfilUsuario | null>(null);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   protected readonly iniciales = computed(() => {

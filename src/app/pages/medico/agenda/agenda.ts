@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -49,6 +50,7 @@ export class Agenda implements OnInit {
   private readonly sedeService = inject(SedeService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly usuario = this.authService.usuario;
 
@@ -62,6 +64,7 @@ export class Agenda implements OnInit {
 
   // Estados
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly cargandoCatalogos = signal(true);
 
@@ -85,7 +88,9 @@ export class Agenda implements OnInit {
   }
 
   private configurarCambioFecha(): void {
-    this.fechaControl.valueChanges.subscribe((fecha) => {
+    this.fechaControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((fecha) => {
       if (fecha) {
         this.cargarAgenda();
       }

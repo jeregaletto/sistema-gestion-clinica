@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, effect, inject, output } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, output, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,13 +16,13 @@ import { Notificacion } from '../../core/models/notificacion.model';
 import { ROL_LABEL } from '../../core/models/rol.model';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificacionService } from '../../core/services/notificacion.service';
-import { formatearFechaHora } from '../../core/utils/fecha';
 import { mensajeDeError } from '../../core/utils/http-error';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-header',
   imports: [
+    DatePipe,
     RouterLink,
     MatToolbarModule,
     MatButtonModule,
@@ -44,7 +45,6 @@ export class Header {
   readonly toggleMenu = output<void>();
 
   protected readonly noLeidas = this.notificaciones.noLeidas;
-  protected readonly formatearFechaHora = formatearFechaHora;
   protected readonly iconoTipo: Record<Notificacion['tipo'], string> = {
     turno_confirmado: 'event_available',
     turno_cancelado: 'event_busy',
@@ -52,20 +52,23 @@ export class Header {
   };
 
   constructor() {
-    // Al iniciar o cerrar sesión se cargan (o limpian) las notificaciones del usuario
+    // Al iniciar o cerrar sesión se cargan (o limpian) las notificaciones del usuario de forma reactiva
     effect(() => {
-      if (this.auth.usuario()) {
-        this.notificaciones.refrescar();
-      } else {
-        this.notificaciones.limpiar();
-      }
+      const user = this.auth.usuario();
+      untracked(() => {
+        if (user) {
+          this.notificaciones.refrescar();
+        } else {
+          this.notificaciones.limpiar();
+        }
+      });
     });
 
     // Al navegar se vuelve a consultar, para ver las generadas por otros usuarios
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
-        takeUntilDestroyed(inject(DestroyRef)),
+        takeUntilDestroyed(),
       )
       .subscribe(() => this.notificaciones.refrescar());
   }

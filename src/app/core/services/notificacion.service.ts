@@ -26,6 +26,7 @@ export class NotificacionService {
   readonly notificaciones = this._notificaciones.asReadonly();
   readonly noLeidas = this._noLeidas.asReadonly();
   readonly cargando = this._cargando.asReadonly();
+  readonly isLoading = this.cargando;
   readonly error = this._error.asReadonly();
 
   refrescar(): void {

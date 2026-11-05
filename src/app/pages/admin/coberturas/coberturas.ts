@@ -34,6 +34,7 @@ export class Coberturas {
 
   protected readonly coberturas = signal<Cobertura[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly filtro = signal('');
 

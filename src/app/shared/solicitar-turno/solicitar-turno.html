@@ -10,7 +10,7 @@
   </div>
 }
 
-<mat-stepper linear #stepper class="stepper mat-elevation-z1">
+<mat-stepper linear #stepper [orientation]="esAngosto() ? 'vertical' : 'horizontal'" class="stepper mat-elevation-z1">
   <!-- 1. Especialidad -->
   <mat-step [stepControl]="c.especialidad" label="Especialidad">
     <mat-form-field class="campo">
@@ -122,8 +122,8 @@
     } @else {
       <p class="texto-secundario">Horarios libres del {{ fechaLarga(c.fecha.value) }}:</p>
       <mat-chip-listbox [formControl]="c.horario" aria-label="Horarios disponibles" class="opciones">
-        @for (h of horarios(); track h.id_agenda + h.hora) {
-          <mat-chip-option [value]="h">{{ h.hora }} hs</mat-chip-option>
+        @for (h of horarios(); track h) {
+          <mat-chip-option [value]="h">{{ h }} hs</mat-chip-option>
         }
       </mat-chip-listbox>
     }

@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -55,6 +56,7 @@ export class Agendas implements OnInit {
   private readonly sedeService = inject(SedeService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly idSedeOperador = this.auth.usuario()?.id_sede ?? null;
 
@@ -64,11 +66,17 @@ export class Agendas implements OnInit {
   protected readonly sedes = signal<Sede[]>([]);
   protected readonly filas = signal<MedicoConAgenda[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   private readonly sedeElegida = signal<number | null>(this.idSedeOperador);
 
-  /** Solo se puede modificar la agenda y los turnos de la sede del operador. */
-  protected readonly esSedePropia = computed(() => this.sedeElegida() === this.idSedeOperador);
+  /**
+   * Solo se puede modificar la agenda y los turnos de la sede del operador.
+   * Se evalúa de forma estricta contra el id_sede del token/sesión del operador.
+   */
+  protected readonly esSedePropia = computed(
+    () => !!this.idSedeOperador && this.sedeElegida() === this.idSedeOperador,
+  );
   protected readonly sedePropia = computed(() => this.sedes().find((s) => s.id === this.idSedeOperador) ?? null);
 
   protected readonly columnas = ['medico', 'especialidad', 'horario', 'acciones'];
@@ -78,11 +86,18 @@ export class Agendas implements OnInit {
       next: (sedes) => this.sedes.set(sedes),
       error: (err) => this.error.set(mensajeDeError(err, 'No se pudieron cargar las sedes.')),
     });
-    this.fechaControl.valueChanges.subscribe(() => this.cargar());
-    this.sedeControl.valueChanges.subscribe((sede) => {
-      this.sedeElegida.set(sede);
-      this.cargar();
-    });
+
+    this.fechaControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cargar());
+
+    this.sedeControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((sede) => {
+        this.sedeElegida.set(sede);
+        this.cargar();
+      });
+
     this.cargar();
   }
 
@@ -103,6 +118,7 @@ export class Agendas implements OnInit {
   }
 
   protected nuevaAgenda(): void {
+    if (!this.esSedePropia()) return;
     const sede = this.sedePropia();
     if (!sede) return;
     // Se ofrecen todos los médicos, aunque todavía no tengan agenda cargada
@@ -131,6 +147,7 @@ export class Agendas implements OnInit {
   }
 
   protected editarAgenda(fila: MedicoConAgenda): void {
+    if (!this.esSedePropia()) return;
     const sede = this.sedePropia();
     if (!sede) return;
     this.dialog
@@ -143,9 +160,15 @@ export class Agendas implements OnInit {
   }
 
   protected verTurnos(fila: MedicoConAgenda): void {
+    if (!this.esSedePropia()) return;
     this.dialog
       .open<TurnosMedicoDialog, TurnosMedicoDialogData, boolean>(TurnosMedicoDialog, {
-        data: { idMedico: fila.idMedico, medicoNombre: fila.nombre, fecha: this.fechaControl.value },
+        data: {
+          idMedico: fila.idMedico,
+          medicoNombre: fila.nombre,
+          fecha: this.fechaControl.value,
+          idSede: this.idSedeOperador ?? undefined,
+        },
         width: '760px',
       })
       .afterClosed()

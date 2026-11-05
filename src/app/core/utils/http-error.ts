@@ -14,6 +14,9 @@ export function mensajeDeError(
     if (body && typeof body.status === 'string' && body.status.trim()) {
       return body.status;
     }
+    if (err.status >= 500) {
+      return 'Ocurrió un error interno en el servidor. Por favor, intentá nuevamente más tarde.';
+    }
   }
   return porDefecto;
 }

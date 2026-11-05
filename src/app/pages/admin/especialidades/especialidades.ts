@@ -34,6 +34,7 @@ export class Especialidades {
 
   protected readonly especialidades = signal<Especialidad[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly filtro = signal('');
 

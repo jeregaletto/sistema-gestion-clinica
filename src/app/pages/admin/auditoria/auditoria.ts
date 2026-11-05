@@ -1,5 +1,6 @@
-import { TitleCasePipe, UpperCasePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe, TitleCasePipe, UpperCasePipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -27,6 +28,7 @@ import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
 @Component({
   selector: 'app-auditoria',
   imports: [
+    DatePipe,
     TitleCasePipe,
     UpperCasePipe,
     ReactiveFormsModule,
@@ -46,6 +48,7 @@ import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
 export class Auditoria implements OnInit {
   private readonly auditoriaService = inject(AuditoriaService);
   private readonly usuarioService = inject(UsuarioService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ROL_LABEL = ROL_LABEL;
   protected readonly entidades = ENTIDADES_AUDITADAS;
@@ -56,6 +59,7 @@ export class Auditoria implements OnInit {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(10);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   // Lista de usuarios para el filtro
@@ -91,7 +95,9 @@ export class Auditoria implements OnInit {
   }
 
   private configurarRangoFechas(): void {
-    this.rangoFechas.valueChanges.subscribe(({ inicio, fin }) => {
+    this.rangoFechas.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ inicio, fin }) => {
       // Si ambos están seleccionados y son válidos
       if (inicio && fin) {
         if (inicio <= fin) {

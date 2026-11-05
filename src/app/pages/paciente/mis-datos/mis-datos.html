@@ -13,18 +13,6 @@
           <mat-progress-bar mode="indeterminate" />
         }
         <mat-card-content>
-          <h2 class="seccion">Datos personales</h2>
-          <dl class="solo-lectura">
-            <dt>Nombre</dt>
-            <dd>{{ p.nombre }}</dd>
-            <dt>Apellido</dt>
-            <dd>{{ p.apellido }}</dd>
-            <dt>DNI</dt>
-            <dd>{{ p.dni }}</dd>
-            <dt>Fecha de nacimiento</dt>
-            <dd>{{ formatearFecha(p.fecha_nacimiento) }}</dd>
-          </dl>
-
           @if (error(); as msj) {
             <div class="alerta-error" role="alert">
               <mat-icon>error</mat-icon>
@@ -33,6 +21,28 @@
           }
 
           <form [formGroup]="form" (ngSubmit)="guardar()" class="grilla" novalidate>
+            <h2 class="seccion completo">Datos personales (solo lectura)</h2>
+
+            <mat-form-field>
+              <mat-label>Nombre</mat-label>
+              <input matInput formControlName="nombre" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Apellido</mat-label>
+              <input matInput formControlName="apellido" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>DNI</mat-label>
+              <input matInput formControlName="dni" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Fecha de nacimiento</mat-label>
+              <input matInput formControlName="fechaNacimiento" />
+            </mat-form-field>
+
             <h2 class="seccion completo">Datos de contacto y cobertura</h2>
 
             <mat-form-field>
@@ -114,7 +124,7 @@
               <button mat-button type="button" [disabled]="guardando() || form.pristine" (click)="descartar()">
                 Descartar cambios
               </button>
-              <button mat-flat-button type="submit" [disabled]="guardando() || form.pristine">
+              <button mat-flat-button type="submit" [disabled]="guardando() || form.pristine || form.invalid">
                 <mat-icon>save</mat-icon>
                 Guardar cambios
               </button>

@@ -1,5 +1,6 @@
 import { UpperCasePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -50,6 +51,7 @@ export class Turnos implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly notificaciones = inject(NotificacionService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // Filtros
   protected readonly fechaControl = new FormControl<Date>(parsearFechaIso(hoyIso()));
@@ -64,6 +66,7 @@ export class Turnos implements OnInit {
 
   // Estados
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   protected readonly columnas: string[] = [
@@ -82,7 +85,9 @@ export class Turnos implements OnInit {
   }
 
   private configurarFiltros(): void {
-    this.fechaControl.valueChanges.subscribe((fecha) => {
+    this.fechaControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((fecha) => {
       if (fecha) {
         this.cargar();
       }

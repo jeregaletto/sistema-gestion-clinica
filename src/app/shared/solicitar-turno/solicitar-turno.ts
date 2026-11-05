@@ -1,5 +1,17 @@
-import { Component, OnInit, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -10,11 +22,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
-import { Observable, finalize } from 'rxjs';
+import { Observable, finalize, map } from 'rxjs';
 import { Especialidad } from '../../core/models/especialidad.model';
 import { Medico } from '../../core/models/medico.model';
 import { Sede } from '../../core/models/sede.model';
-import { DisponibilidadFiltros, HorarioDisponible, TurnoCreado } from '../../core/models/turno.model';
+import { DisponibilidadFiltros, TurnoCreado } from '../../core/models/turno.model';
 import { DisponibilidadService } from '../../core/services/disponibilidad.service';
 import { EspecialidadService } from '../../core/services/especialidad.service';
 import { MedicoService } from '../../core/services/medico.service';
@@ -61,6 +73,7 @@ export class SolicitarTurno implements OnInit {
   private readonly turnoService = inject(TurnoService);
   private readonly notificaciones = inject(NotificacionService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly paciente = input.required<PacienteTurno>();
   /** Si se indica, la sede queda fija y no se puede elegir otra. */
@@ -69,12 +82,20 @@ export class SolicitarTurno implements OnInit {
 
   private readonly stepper = viewChild.required(MatStepper);
 
+  /** En pantallas angostas (mobile o split-screen) el stepper pasa a orientación vertical. */
+  protected readonly esAngosto = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 760px)')
+      .pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+
   protected readonly form = new FormGroup({
     especialidad: new FormControl<number | null>(null, Validators.required),
     sede: new FormControl<number | null>(null, Validators.required),
     medico: new FormControl<number | null>(null, Validators.required),
     fecha: new FormControl<string | null>(null, Validators.required),
-    horario: new FormControl<HorarioDisponible | null>(null, Validators.required),
+    horario: new FormControl<string | null>(null, Validators.required),
     nota: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(40)],
@@ -87,7 +108,7 @@ export class SolicitarTurno implements OnInit {
   protected readonly sedes = signal<Sede[]>([]);
   protected readonly medicos = signal<Medico[]>([]);
   protected readonly fechas = signal<string[]>([]);
-  protected readonly horarios = signal<HorarioDisponible[]>([]);
+  protected readonly horarios = signal<string[]>([]);
 
   // Estados
   protected readonly cargandoCatalogos = signal(true);
@@ -96,6 +117,10 @@ export class SolicitarTurno implements OnInit {
   protected readonly errorOpciones = signal<string | null>(null);
   protected readonly errorConfirmacion = signal<string | null>(null);
   protected readonly enviando = signal(false);
+
+  readonly isLoading = computed(
+    () => this.enviando() || this.cargandoOpciones() || this.cargandoCatalogos(),
+  );
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -106,7 +131,7 @@ export class SolicitarTurno implements OnInit {
       sede: this.sedes().find((s) => s.id === v.sede)?.nombre ?? '',
       medico: this.nombreMedico(this.medicos().find((m) => m.id === v.medico)),
       fecha: this.fechaLarga(v.fecha ?? null),
-      hora: v.horario?.hora ?? '',
+      hora: v.horario ?? '',
     };
   });
 
@@ -147,12 +172,75 @@ export class SolicitarTurno implements OnInit {
       .subscribe({ next: (s) => this.sedes.set(s), error: onError });
   }
 
-  /** Cada paso filtra las opciones del siguiente: al cambiar un valor se limpian los pasos posteriores. */
+  /**
+   * Cascada de filtros: al cambiar un paso anterior, se limpian rigurosamente los Signals
+   * y controles de los pasos posteriores para evitar inconsistencias de estado.
+   */
   private encadenarPasos(): void {
-    this.c.especialidad.valueChanges.subscribe(() => this.cargarMedicos());
-    this.c.sede.valueChanges.subscribe(() => this.cargarMedicos());
-    this.c.medico.valueChanges.subscribe(() => this.cargarFechas());
-    this.c.fecha.valueChanges.subscribe(() => this.cargarHorarios());
+    // Cambio de Especialidad (Paso 1): limpia Sede (si no es fija), Médicos, Fechas y Horarios
+    this.c.especialidad.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.sedeFija()) {
+          this.c.sede.reset(null, { emitEvent: false });
+        }
+        this.c.medico.reset(null, { emitEvent: false });
+        this.medicos.set([]);
+        this.limpiarFechas();
+        this.errorOpciones.set(null);
+        this.errorConfirmacion.set(null);
+
+        const { especialidad, sede } = this.form.getRawValue();
+        if (especialidad && sede) {
+          this.consultar(this.medicoService.listar({ especialidad, sede }), (m) => this.medicos.set(m));
+        }
+      });
+
+    // Cambio de Sede (Paso 2): limpia Médicos, Fechas y Horarios
+    this.c.sede.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.c.medico.reset(null, { emitEvent: false });
+        this.medicos.set([]);
+        this.limpiarFechas();
+        this.errorOpciones.set(null);
+        this.errorConfirmacion.set(null);
+
+        const { especialidad, sede } = this.form.getRawValue();
+        if (especialidad && sede) {
+          this.consultar(this.medicoService.listar({ especialidad, sede }), (m) => this.medicos.set(m));
+        }
+      });
+
+    // Cambio de Médico (Paso 3): limpia Fechas y Horarios
+    this.c.medico.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.limpiarFechas();
+        this.errorOpciones.set(null);
+        this.errorConfirmacion.set(null);
+
+        const filtros = this.filtros();
+        if (filtros) {
+          this.consultar(this.disponibilidadService.fechas(filtros), (f) => this.fechas.set(f));
+        }
+      });
+
+    // Cambio de Fecha (Paso 4): limpia Horarios
+    this.c.fecha.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.c.horario.reset(null, { emitEvent: false });
+        this.horarios.set([]);
+        this.errorOpciones.set(null);
+        this.errorConfirmacion.set(null);
+
+        const filtros = this.filtros();
+        const fecha = this.c.fecha.value;
+        if (filtros && fecha) {
+          this.consultar(this.disponibilidadService.horarios(filtros, fecha), (h) => this.horarios.set(h));
+        }
+      });
   }
 
   private filtros(): DisponibilidadFiltros | null {
@@ -162,29 +250,13 @@ export class SolicitarTurno implements OnInit {
       : null;
   }
 
-  private cargarMedicos(): void {
-    this.c.medico.reset(null, { emitEvent: false });
-    this.limpiarFechas();
-    this.medicos.set([]);
-    const { especialidad, sede } = this.form.getRawValue();
-    if (!especialidad || !sede) return;
-    this.consultar(this.medicoService.listar({ especialidad, sede }), (m) => this.medicos.set(m));
-  }
-
-  private cargarFechas(): void {
-    this.limpiarFechas();
-    const filtros = this.filtros();
-    if (!filtros) return;
-    this.consultar(this.disponibilidadService.fechas(filtros), (f) => this.fechas.set(f));
-  }
-
-  private cargarHorarios(): void {
+  protected cargarHorarios(): void {
     this.c.horario.reset(null, { emitEvent: false });
     this.horarios.set([]);
     const filtros = this.filtros();
     const fecha = this.c.fecha.value;
     if (!filtros || !fecha) return;
-    this.consultar(this.disponibilidadService.horarios(filtros, fecha), (d) => this.horarios.set(d.horarios));
+    this.consultar(this.disponibilidadService.horarios(filtros, fecha), (h) => this.horarios.set(h));
   }
 
   private limpiarFechas(): void {
@@ -214,8 +286,11 @@ export class SolicitarTurno implements OnInit {
 
     this.turnoService
       .crear({
-        id_agenda: v.horario!.id_agenda,
-        hora: v.horario!.hora,
+        id_medico: v.medico!,
+        id_especialidad: v.especialidad!,
+        id_sede: v.sede!,
+        fecha: v.fecha!,
+        hora: v.horario!,
         nota: v.nota.trim(),
         id_paciente: this.paciente().id,
       })
@@ -232,8 +307,13 @@ export class SolicitarTurno implements OnInit {
           this.reiniciar();
         },
         error: (err) => {
-          // Ej.: el horario se ocupó mientras tanto. Se recargan los horarios y se vuelve a ese paso.
-          this.errorConfirmacion.set(mensajeDeError(err, 'No se pudo confirmar el turno.'));
+          // Recuperación ante concurrencia (Error 400 / horario ya ocupado)
+          const mensaje = mensajeDeError(
+            err,
+            'El horario seleccionado ya no está disponible. Por favor, seleccioná un nuevo horario.',
+          );
+          this.snackBar.open(mensaje, 'Cerrar', { duration: 6000 });
+          this.errorConfirmacion.set(mensaje);
           this.cargarHorarios();
           this.stepper().selectedIndex = PASO_HORARIO;
         },

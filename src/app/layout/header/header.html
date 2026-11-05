@@ -44,19 +44,17 @@
             <mat-icon>error</mat-icon>
             <span>{{ msj }}</span>
           </div>
+        } @else if (notificaciones.cargando() && notificaciones.notificaciones().length === 0) {
+          <div class="panel-vacio"><mat-spinner diameter="28" /></div>
         } @else if (notificaciones.notificaciones().length === 0) {
-          @if (notificaciones.cargando()) {
-            <div class="panel-vacio"><mat-spinner diameter="28" /></div>
-          } @else {
-            <div class="panel-vacio texto-secundario">No tenés notificaciones.</div>
-          }
+          <div class="panel-vacio texto-secundario">No tenés notificaciones.</div>
         } @else {
           @for (n of notificaciones.notificaciones(); track n.id) {
             <div class="notificacion" [class.no-leida]="!n.leida">
               <mat-icon class="icono-tipo" [class]="'tipo-' + n.tipo">{{ iconoTipo[n.tipo] }}</mat-icon>
               <div class="cuerpo">
                 <div class="mensaje">{{ n.mensaje }}</div>
-                <div class="fecha texto-secundario">{{ formatearFechaHora(n.fecha) }}</div>
+                <div class="fecha texto-secundario">{{ n.fecha | date: 'dd/MM/yyyy HH:mm' }}</div>
               </div>
               @if (!n.leida) {
                 <button

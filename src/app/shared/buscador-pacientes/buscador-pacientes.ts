@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,7 @@ import { EstadoLista } from '../estado-lista/estado-lista';
 @Component({
   selector: 'app-buscador-pacientes',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -59,7 +61,7 @@ import { EstadoLista } from '../estado-lista/estado-lista';
             <ng-container matColumnDef="nacimiento">
               <th mat-header-cell *matHeaderCellDef>Nacimiento</th>
               <td mat-cell *matCellDef="let p">
-                {{ formatearFecha(p.fecha_nacimiento) }} ({{ calcularEdad(p.fecha_nacimiento) }} años)
+                {{ p.fecha_nacimiento | date: 'dd/MM/yyyy' : 'UTC' }} ({{ calcularEdad(p.fecha_nacimiento) }} años)
               </td>
             </ng-container>
             <ng-container matColumnDef="cobertura">
@@ -113,6 +115,7 @@ export class BuscadorPacientes {
   });
   protected readonly pacientes = signal<Paciente[]>([]);
   protected readonly cargando = signal(false);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly buscado = signal(false);
   protected readonly seleccionadoId = signal<number | null>(null);

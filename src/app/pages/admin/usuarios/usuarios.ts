@@ -53,6 +53,7 @@ export class Usuarios implements OnInit {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(10);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   // Catálogos auxiliares

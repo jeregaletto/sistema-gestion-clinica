@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -11,7 +12,7 @@ import { Especialidad } from '../../../core/models/especialidad.model';
 import { Sede } from '../../../core/models/sede.model';
 import { AgendaService } from '../../../core/services/agenda.service';
 import { MedicoService } from '../../../core/services/medico.service';
-import { aFechaIso, formatearFecha } from '../../../core/utils/fecha';
+import { aFechaIso } from '../../../core/utils/fecha';
 import { mensajeDeError } from '../../../core/utils/http-error';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
@@ -27,11 +28,11 @@ export interface AgendaMedicoDialogData {
 /** Rangos horarios de un médico en la sede del operador para una fecha: alta, modificación y baja. */
 @Component({
   selector: 'app-agenda-medico-dialog',
-  imports: [MatDialogModule, MatTableModule, MatButtonModule, MatIconModule, MatTooltipModule, EstadoLista],
+  imports: [DatePipe, MatDialogModule, MatTableModule, MatButtonModule, MatIconModule, MatTooltipModule, EstadoLista],
   template: `
     <h2 mat-dialog-title>Agenda de {{ data.medicoNombre }}</h2>
     <mat-dialog-content>
-      <p class="texto-secundario">{{ data.sede.nombre }} — {{ formatearFecha(fechaIso) }}</p>
+      <p class="texto-secundario">{{ data.sede.nombre }} — {{ data.fecha | date: 'dd/MM/yyyy' }}</p>
       <app-estado-lista
         [cargando]="cargando()"
         [error]="error()"
@@ -88,10 +89,10 @@ export class AgendaMedicoDialog implements OnInit {
   protected readonly rangos = signal<AgendaItem[]>([]);
   protected readonly especialidades = signal<Especialidad[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly columnas = ['horario', 'especialidad', 'turnos', 'acciones'];
   protected readonly fechaIso = aFechaIso(this.data.fecha);
-  protected readonly formatearFecha = formatearFecha;
   protected huboCambios = false;
 
   ngOnInit(): void {
@@ -102,14 +103,18 @@ export class AgendaMedicoDialog implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     forkJoin({
-      rangos: this.agendaService.listar({ medico: this.data.idMedico, sede: this.data.sede.id, fecha: this.fechaIso }),
+      rangos: this.agendaService.listar({
+        fecha: this.fechaIso,
+        sede: this.data.sede.id,
+        medico: this.data.idMedico,
+      }),
       medico: this.medicoService.obtener(this.data.idMedico),
     })
       .pipe(finalize(() => this.cargando.set(false)))
       .subscribe({
         next: ({ rangos, medico }) => {
           this.rangos.set(rangos);
-          this.especialidades.set(medico.especialidades);
+          this.especialidades.set(medico.especialidades ?? []);
         },
         error: (err) => this.error.set(mensajeDeError(err, 'No se pudo cargar la agenda del médico.')),
       });
@@ -121,7 +126,15 @@ export class AgendaMedicoDialog implements OnInit {
         data: {
           rango,
           fechaPredeterminada: this.data.fecha,
-          idMedico: this.data.idMedico,
+          medicos: [
+            {
+              id: this.data.idMedico,
+              nombre: this.data.medicoNombre,
+              apellido: '',
+              id_sede: this.data.sede.id,
+              especialidades: this.especialidades(),
+            },
+          ],
           especialidades: this.especialidades(),
           sedes: [this.data.sede],
           idSedeUsuario: this.data.sede.id,
@@ -132,27 +145,20 @@ export class AgendaMedicoDialog implements OnInit {
       .afterClosed()
       .subscribe((guardado) => {
         if (!guardado) return;
-        this.snackBar.open(rango ? 'Rango horario actualizado con éxito.' : 'Rango horario creado con éxito.', 'Cerrar');
         this.huboCambios = true;
+        this.snackBar.open(rango ? 'Rango modificado con éxito.' : 'Rango agregado con éxito.', 'Cerrar');
         this.cargar();
       });
   }
 
   protected eliminar(rango: AgendaItem): void {
-    if (Number(rango.turnos_confirmados) > 0) {
-      this.snackBar.open(
-        `No se puede eliminar: el rango tiene ${rango.turnos_confirmados} turno(s) confirmado(s). Cancelalos primero.`,
-        'Cerrar',
-        { duration: 6000 },
-      );
-      return;
-    }
     this.dialog
       .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
         data: {
           titulo: 'Eliminar rango horario',
           mensaje: `¿Está seguro de eliminar el rango de ${rango.hora_entrada} a ${rango.hora_salida}?`,
-          confirmar: 'Eliminar',
+          confirmar: 'Eliminar rango',
+          cancelar: 'Volver',
         },
       })
       .afterClosed()
@@ -164,10 +170,7 @@ export class AgendaMedicoDialog implements OnInit {
             this.huboCambios = true;
             this.cargar();
           },
-          error: (err) =>
-            this.snackBar.open(mensajeDeError(err, 'No se pudo eliminar el rango horario.'), 'Cerrar', {
-              duration: 6000,
-            }),
+          error: (err) => this.snackBar.open(mensajeDeError(err, 'No se pudo eliminar el rango.'), 'Cerrar'),
         });
       });
   }

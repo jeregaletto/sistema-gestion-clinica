@@ -24,17 +24,38 @@ import { formatearFecha } from '../../../core/utils/fecha';
 import { mensajeDeError } from '../../../core/utils/http-error';
 import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
 
-/** La nueva contraseña es opcional; si se completa, debe repetirse igual. */
-const passwordsIguales: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+/**
+ * Validador sincrónico personalizado que evalúa que la confirmación
+ * de la contraseña coincida estrictamente con la contraseña antes de permitir el guardado.
+ */
+export const coincidirContrasenasValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const password = group.get('password')?.value as string;
-  const confirmar = group.get('confirmarPassword');
-  if (!confirmar) return null;
-  const { noCoinciden, ...resto } = confirmar.errors ?? {};
-  if (password && password !== confirmar.value) {
-    confirmar.setErrors({ ...resto, noCoinciden: true });
-  } else if (noCoinciden) {
-    confirmar.setErrors(Object.keys(resto).length ? resto : null);
+  const confirmarControl = group.get('confirmarPassword');
+
+  if (!confirmarControl) return null;
+  const confirmar = confirmarControl.value as string;
+
+  // Si ambos campos están vacíos, no se modifica la contraseña
+  if (!password && !confirmar) {
+    if (confirmarControl.hasError('noCoinciden')) {
+      const { noCoinciden, ...resto } = confirmarControl.errors || {};
+      confirmarControl.setErrors(Object.keys(resto).length ? resto : null);
+    }
+    return null;
   }
+
+  // Si alguno está incompleto o difieren, es un error
+  if (password !== confirmar) {
+    confirmarControl.setErrors({ ...(confirmarControl.errors || {}), noCoinciden: true });
+    return { noCoinciden: true };
+  }
+
+  // Si coinciden, limpiamos el error específico del control
+  if (confirmarControl.hasError('noCoinciden')) {
+    const { noCoinciden, ...resto } = confirmarControl.errors || {};
+    confirmarControl.setErrors(Object.keys(resto).length ? resto : null);
+  }
+
   return null;
 };
 
@@ -62,21 +83,30 @@ export class MisDatos implements OnInit {
   protected readonly perfil = signal<Perfil | null>(null);
   protected readonly coberturas = signal<Cobertura[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly ocultarPassword = signal(true);
   protected readonly formatearFecha = formatearFecha;
 
+  /**
+   * Los datos personales no modificables (nombre, apellido, dni, fecha de nacimiento)
+   * se bloquean mediante el estado disabled en el FormGroup.
+   */
   protected readonly form = inject(FormBuilder).nonNullable.group(
     {
+      nombre: [{ value: '', disabled: true }],
+      apellido: [{ value: '', disabled: true }],
+      dni: [{ value: '', disabled: true }],
+      fechaNacimiento: [{ value: '', disabled: true }],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(30)]],
       telefono: ['', [Validators.required, Validators.pattern(/^\d{6,10}$/)]],
       idCobertura: [0, [Validators.required, Validators.min(1)]],
       password: ['', [Validators.minLength(6)]],
       confirmarPassword: [''],
     },
-    { validators: passwordsIguales },
+    { validators: coincidirContrasenasValidator },
   );
 
   ngOnInit(): void {
@@ -100,6 +130,10 @@ export class MisDatos implements OnInit {
   private mostrar(perfil: Perfil): void {
     this.perfil.set(perfil);
     this.form.reset({
+      nombre: perfil.nombre,
+      apellido: perfil.apellido,
+      dni: perfil.dni,
+      fechaNacimiento: formatearFecha(perfil.fecha_nacimiento),
       email: perfil.email,
       telefono: perfil.telefono ?? '',
       idCobertura: perfil.id_cobertura ?? 0,

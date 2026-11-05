@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -6,9 +7,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { finalize } from 'rxjs';
 import { TurnoProgramado } from '../../../core/models/turno.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificacionService } from '../../../core/services/notificacion.service';
 import { TurnoService } from '../../../core/services/turno.service';
-import { aFechaIso, calcularEdad, formatearFecha } from '../../../core/utils/fecha';
+import { aFechaIso, calcularEdad } from '../../../core/utils/fecha';
 import { mensajeDeError } from '../../../core/utils/http-error';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
@@ -17,16 +19,17 @@ export interface TurnosMedicoDialogData {
   idMedico: number;
   medicoNombre: string;
   fecha: Date;
+  idSede?: number;
 }
 
 /** Turnos confirmados de un médico en la sede del operador para una fecha, con la opción de cancelarlos. */
 @Component({
   selector: 'app-turnos-medico-dialog',
-  imports: [MatDialogModule, MatTableModule, MatButtonModule, MatIconModule, EstadoLista],
+  imports: [DatePipe, MatDialogModule, MatTableModule, MatButtonModule, MatIconModule, EstadoLista],
   template: `
     <h2 mat-dialog-title>Turnos confirmados de {{ data.medicoNombre }}</h2>
     <mat-dialog-content>
-      <p class="texto-secundario">{{ formatearFecha(fechaIso) }}</p>
+      <p class="texto-secundario">{{ data.fecha | date: 'dd/MM/yyyy' }}</p>
       <app-estado-lista
         [cargando]="cargando()"
         [error]="error()"
@@ -74,16 +77,17 @@ export interface TurnosMedicoDialogData {
 export class TurnosMedicoDialog implements OnInit {
   protected readonly data = inject<TurnosMedicoDialogData>(MAT_DIALOG_DATA);
   private readonly turnoService = inject(TurnoService);
+  private readonly auth = inject(AuthService);
   private readonly notificaciones = inject(NotificacionService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly turnos = signal<TurnoProgramado[]>([]);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
   protected readonly columnas = ['hora', 'paciente', 'especialidad', 'nota', 'acciones'];
   protected readonly fechaIso = aFechaIso(this.data.fecha);
-  protected readonly formatearFecha = formatearFecha;
   protected readonly calcularEdad = calcularEdad;
   protected huboCambios = false;
 
@@ -91,12 +95,13 @@ export class TurnosMedicoDialog implements OnInit {
     this.cargar();
   }
 
-  /** El backend limita al operador a los turnos de su sede. */
+  /** El backend y frontend limitan al operador a los turnos de su sede. */
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
+    const sedeId = this.data.idSede ?? this.auth.usuario()?.id_sede ?? undefined;
     this.turnoService
-      .listarProgramados(this.fechaIso, undefined, this.data.idMedico)
+      .listarProgramados(this.fechaIso, sedeId, this.data.idMedico)
       .pipe(finalize(() => this.cargando.set(false)))
       .subscribe({
         next: (turnos) => this.turnos.set(turnos.filter((t) => t.estado === 'confirmado')),
@@ -105,6 +110,13 @@ export class TurnosMedicoDialog implements OnInit {
   }
 
   protected cancelar(turno: TurnoProgramado): void {
+    // Control de seguridad estricto por sede
+    const idSedeOperador = this.auth.usuario()?.id_sede;
+    if (this.data.idSede && idSedeOperador && this.data.idSede !== idSedeOperador) {
+      this.snackBar.open('No tenés permisos para cancelar turnos de otra sede.', 'Cerrar');
+      return;
+    }
+
     this.dialog
       .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
         data: {

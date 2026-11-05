@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -39,9 +40,11 @@ import { Grafico } from '../../../shared/grafico/grafico';
 })
 export class Reportes implements OnInit {
   private readonly reporteService = inject(ReporteService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // Estados globales
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   // Datos de los 4 indicadores
@@ -127,7 +130,9 @@ export class Reportes implements OnInit {
   }
 
   private configurarRangoFechas(): void {
-    this.rangoFechas.valueChanges.subscribe(({ inicio, fin }) => {
+    this.rangoFechas.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ inicio, fin }) => {
       if (inicio && fin) {
         if (inicio <= fin) {
           this.cargar();

@@ -1,4 +1,4 @@
-import { UpperCasePipe } from '@angular/common';
+import { DatePipe, UpperCasePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -20,7 +20,7 @@ import { EstadoLista } from '../../../shared/estado-lista/estado-lista';
 
 @Component({
   selector: 'app-mis-turnos',
-  imports: [UpperCasePipe, RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, EstadoLista],
+  imports: [DatePipe, UpperCasePipe, RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, EstadoLista],
   templateUrl: './mis-turnos.html',
 })
 export class MisTurnos implements OnInit {
@@ -38,10 +38,10 @@ export class MisTurnos implements OnInit {
 
   protected readonly filaExpandida = signal<number | null>(null);
   protected readonly cargando = signal(true);
+  readonly isLoading = this.cargando;
   protected readonly error = signal<string | null>(null);
 
   protected readonly columnas = ['fecha', 'hora', 'especialidad', 'medico', 'sede', 'estado', 'acciones'];
-  protected readonly formatearFecha = formatearFecha;
 
   ngOnInit(): void {
     this.cargar();
@@ -106,11 +106,13 @@ export class MisTurnos implements OnInit {
   }
 }
 
-/** Ordena del más próximo al menos próximo: primero los próximos (ascendente) y luego los pasados (descendente). */
 function ordenarPorProximidad(turnos: MiTurno[]): MiTurno[] {
   const hoy = hoyIso();
-  const clave = (t: MiTurno) => `${t.fecha} ${t.hora}`;
-  const proximos = turnos.filter((t) => t.fecha >= hoy).sort((a, b) => clave(a).localeCompare(clave(b)));
-  const pasados = turnos.filter((t) => t.fecha < hoy).sort((a, b) => clave(b).localeCompare(clave(a)));
-  return [...proximos, ...pasados];
+  const futuros = turnos.filter((t) => t.fecha >= hoy).sort((a, b) => cmp(a, b));
+  const pasados = turnos.filter((t) => t.fecha < hoy).sort((a, b) => cmp(b, a));
+  return [...futuros, ...pasados];
+}
+
+function cmp(a: MiTurno, b: MiTurno): number {
+  return a.fecha === b.fecha ? a.hora.localeCompare(b.hora) : a.fecha.localeCompare(b.fecha);
 }

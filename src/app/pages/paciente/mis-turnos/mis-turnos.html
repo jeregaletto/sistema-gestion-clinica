@@ -22,7 +22,7 @@
       <table mat-table [dataSource]="turnos()" multiTemplateDataRows>
         <ng-container matColumnDef="fecha">
           <th mat-header-cell *matHeaderCellDef>Fecha</th>
-          <td mat-cell *matCellDef="let t">{{ formatearFecha(t.fecha) }}</td>
+          <td mat-cell *matCellDef="let t">{{ t.fecha | date: 'dd/MM/yyyy' : 'UTC' }}</td>
         </ng-container>
         <ng-container matColumnDef="hora">
           <th mat-header-cell *matHeaderCellDef>Hora</th>
