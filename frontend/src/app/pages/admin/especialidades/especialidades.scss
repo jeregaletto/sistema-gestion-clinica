@@ -1,0 +1,49 @@
+.contenedor-pagina {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.encabezado-pagina {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.titulo-pagina {
+  font: var(--mat-sys-headline-medium);
+  margin: 0;
+}
+
+.subtitulo-pagina {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.barra-herramientas {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.campo-busqueda {
+  width: 100%;
+  max-width: 360px;
+}
+
+.tabla-contenedor {
+  border-radius: var(--mat-sys-corner-medium);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+}
+
+.tabla-ancho-completo {
+  width: 100%;
+}
+
+.col-acciones {
+  width: 110px;
+  text-align: right;
+  white-space: nowrap;
+}

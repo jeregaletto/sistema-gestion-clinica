@@ -1,0 +1,182 @@
+@if (enviando() || cargandoOpciones() || cargandoCatalogos()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (errorCatalogos(); as msj) {
+  <div class="alerta-error" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ msj }}</span>
+    <button mat-button type="button" (click)="cargarCatalogos()">Reintentar</button>
+  </div>
+}
+
+<mat-stepper linear #stepper [orientation]="esAngosto() ? 'vertical' : 'horizontal'" class="stepper mat-elevation-z1">
+  <!-- 1. Especialidad -->
+  <mat-step [stepControl]="c.especialidad" label="Especialidad">
+    <mat-form-field class="campo">
+      <mat-label>Especialidad</mat-label>
+      <mat-select [formControl]="c.especialidad">
+        @for (e of especialidades(); track e.id) {
+          <mat-option [value]="e.id">{{ e.descripcion }}</mat-option>
+        }
+      </mat-select>
+      @if (c.especialidad.hasError('required')) {
+        <mat-error>Elegí una especialidad.</mat-error>
+      }
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <!-- 2. Sede -->
+  <mat-step [stepControl]="c.sede" label="Sede">
+    @if (sedeFija()) {
+      <p class="alerta-info">
+        <mat-icon>apartment</mat-icon>
+        El turno se asigna en tu sede: <strong>{{ nombreSedeFija() }}</strong>
+      </p>
+    } @else {
+      <mat-form-field class="campo">
+        <mat-label>Sede</mat-label>
+        <mat-select [formControl]="c.sede">
+          @for (s of sedes(); track s.id) {
+            <mat-option [value]="s.id">{{ s.nombre }} ({{ s.direccion }})</mat-option>
+          }
+        </mat-select>
+        @if (c.sede.hasError('required')) {
+          <mat-error>Elegí una sede.</mat-error>
+        }
+      </mat-form-field>
+    }
+    <div class="acciones">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <!-- 3. Médico -->
+  <mat-step [stepControl]="c.medico" label="Médico">
+    @if (errorOpciones(); as msj) {
+      <div class="alerta-error" role="alert"><mat-icon>error</mat-icon><span>{{ msj }}</span></div>
+    }
+    @if (!cargandoOpciones() && medicos().length === 0) {
+      <p class="texto-secundario sin-opciones">
+        No hay médicos de esa especialidad en la sede elegida. Probá con otra sede o especialidad.
+      </p>
+    } @else {
+      <mat-form-field class="campo">
+        <mat-label>Médico</mat-label>
+        <mat-select [formControl]="c.medico">
+          @for (m of medicos(); track m.id) {
+            <mat-option [value]="m.id">{{ nombreMedico(m) }}</mat-option>
+          }
+        </mat-select>
+        @if (c.medico.hasError('required')) {
+          <mat-error>Elegí un médico.</mat-error>
+        }
+      </mat-form-field>
+    }
+    <div class="acciones">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <!-- 4. Fecha -->
+  <mat-step [stepControl]="c.fecha" label="Fecha">
+    @if (errorOpciones(); as msj) {
+      <div class="alerta-error" role="alert"><mat-icon>error</mat-icon><span>{{ msj }}</span></div>
+    }
+    @if (!cargandoOpciones() && fechas().length === 0) {
+      <p class="texto-secundario sin-opciones">
+        El médico no tiene fechas con turnos disponibles en esta sede. Probá con otro médico.
+      </p>
+    } @else {
+      <p class="texto-secundario">Fechas en las que el médico atiende y tiene turnos libres:</p>
+      <mat-chip-listbox [formControl]="c.fecha" aria-label="Fechas disponibles" class="opciones">
+        @for (f of fechas(); track f) {
+          <mat-chip-option [value]="f">{{ fechaLarga(f) }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+    <div class="acciones">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button" [disabled]="!c.fecha.value">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <!-- 5. Horario -->
+  <mat-step [stepControl]="c.horario" label="Horario">
+    @if (errorConfirmacion(); as msj) {
+      <div class="alerta-error" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ msj }} Elegí otro horario.</span>
+      </div>
+    }
+    @if (errorOpciones(); as msj) {
+      <div class="alerta-error" role="alert"><mat-icon>error</mat-icon><span>{{ msj }}</span></div>
+    }
+    @if (!cargandoOpciones() && horarios().length === 0) {
+      <p class="texto-secundario sin-opciones">No quedan horarios libres para ese día. Elegí otra fecha.</p>
+    } @else {
+      <p class="texto-secundario">Horarios libres del {{ fechaLarga(c.fecha.value) }}:</p>
+      <mat-chip-listbox [formControl]="c.horario" aria-label="Horarios disponibles" class="opciones">
+        @for (h of horarios(); track h) {
+          <mat-chip-option [value]="h">{{ h }} hs</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+    <div class="acciones">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button" [disabled]="!c.horario.value">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <!-- 6. Nota y confirmación -->
+  <mat-step [stepControl]="c.nota" label="Confirmación">
+    @if (errorConfirmacion(); as msj) {
+      <div class="alerta-error" role="alert"><mat-icon>error</mat-icon><span>{{ msj }}</span></div>
+    }
+
+    <mat-form-field class="campo-nota">
+      <mat-label>Nota para el médico</mat-label>
+      <input matInput [formControl]="c.nota" maxlength="40" />
+      <mat-hint align="end">{{ c.nota.value.length }}/40</mat-hint>
+      @if (c.nota.hasError('required')) {
+        <mat-error>La nota es obligatoria (ej.: motivo de la consulta).</mat-error>
+      } @else if (c.nota.hasError('maxlength')) {
+        <mat-error>Máximo 40 caracteres.</mat-error>
+      }
+    </mat-form-field>
+
+    <h3 class="titulo-resumen">Resumen del turno</h3>
+    <dl class="resumen">
+      @if (paciente().nombreCompleto; as nombre) {
+        <dt>Paciente</dt>
+        <dd>{{ nombre }}</dd>
+      }
+      <dt>Especialidad</dt>
+      <dd>{{ resumen().especialidad }}</dd>
+      <dt>Médico</dt>
+      <dd>{{ resumen().medico }}</dd>
+      <dt>Sede</dt>
+      <dd>{{ resumen().sede }}</dd>
+      <dt>Fecha</dt>
+      <dd>{{ resumen().fecha }}</dd>
+      <dt>Hora</dt>
+      <dd>{{ resumen().hora }} hs</dd>
+      <dt>Cobertura</dt>
+      <dd>{{ paciente().cobertura || 'Sin cobertura registrada' }}</dd>
+    </dl>
+
+    <div class="acciones">
+      <button mat-button matStepperPrevious type="button" [disabled]="enviando()">Atrás</button>
+      <button mat-button type="button" [disabled]="enviando()" (click)="reiniciar()">Empezar de nuevo</button>
+      <button mat-flat-button type="button" [disabled]="enviando() || form.invalid" (click)="confirmar()">
+        <mat-icon>event_available</mat-icon>
+        Confirmar turno
+      </button>
+    </div>
+  </mat-step>
+</mat-stepper>

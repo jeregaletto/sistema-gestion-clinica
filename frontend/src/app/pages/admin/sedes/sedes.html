@@ -1,0 +1,79 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Sedes</h1>
+      <p class="subtitulo-pagina">Administración de sedes de la clínica</p>
+    </div>
+    <button mat-flat-button color="primary" (click)="abrirDialogo()">
+      <mat-icon>add</mat-icon>
+      Nueva sede
+    </button>
+  </header>
+
+  <div class="barra-herramientas">
+    <mat-form-field appearance="outline" class="campo-busqueda">
+      <mat-label>Buscar sede</mat-label>
+      <input
+        matInput
+        [value]="filtro()"
+        (input)="actualizarFiltro($event)"
+        placeholder="Nombre, dirección o teléfono..."
+      />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+  </div>
+
+  <app-estado-lista
+    [cargando]="cargando()"
+    [error]="error()"
+    [vacio]="sedesFiltradas().length === 0"
+    mensajeVacio="No se encontraron sedes."
+    iconoVacio="apartment"
+    (reintentar)="cargar()"
+  >
+    <div class="tabla-contenedor mat-elevation-z1">
+      <table mat-table [dataSource]="sedesFiltradas()" class="tabla-ancho-completo">
+        <ng-container matColumnDef="nombre">
+          <th mat-header-cell *matHeaderCellDef>Nombre</th>
+          <td mat-cell *matCellDef="let s"><strong>{{ s.nombre }}</strong></td>
+        </ng-container>
+
+        <ng-container matColumnDef="direccion">
+          <th mat-header-cell *matHeaderCellDef>Dirección</th>
+          <td mat-cell *matCellDef="let s">{{ s.direccion }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="telefono">
+          <th mat-header-cell *matHeaderCellDef>Teléfono</th>
+          <td mat-cell *matCellDef="let s">{{ s.telefono }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef class="col-acciones">Acciones</th>
+          <td mat-cell *matCellDef="let s" class="col-acciones">
+            <button
+              mat-icon-button
+              (click)="abrirDialogo(s)"
+              aria-label="Editar sede"
+              matTooltip="Editar"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              color="warn"
+              (click)="eliminar(s)"
+              aria-label="Eliminar sede"
+              matTooltip="Eliminar"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let row; columns: columnas"></tr>
+      </table>
+    </div>
+  </app-estado-lista>
+</div>

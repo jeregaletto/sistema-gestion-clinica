@@ -1,0 +1,94 @@
+<mat-toolbar class="header">
+  @if (usuario()) {
+    <button mat-icon-button (click)="toggleMenu.emit()" aria-label="Mostrar u ocultar menú">
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
+
+  <a routerLink="/" class="marca" aria-label="Ir a la pantalla principal">
+    <mat-icon>local_hospital</mat-icon>
+    <span class="marca-texto">Clínica Virtual</span>
+  </a>
+
+  <span class="espaciador"></span>
+
+  @if (usuario(); as u) {
+    <button
+      mat-icon-button
+      [matMenuTriggerFor]="menuNotificaciones"
+      (menuOpened)="notificaciones.refrescar()"
+      matTooltip="Notificaciones"
+      [attr.aria-label]="'Notificaciones: ' + noLeidas() + ' sin leer'"
+    >
+      <mat-icon
+        [matBadge]="noLeidas()"
+        [matBadgeHidden]="noLeidas() === 0"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        aria-hidden="false"
+      >
+        notifications
+      </mat-icon>
+    </button>
+
+    <mat-menu #menuNotificaciones="matMenu" class="menu-notificaciones" xPosition="before">
+      <div class="panel-notificaciones" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <div class="panel-titulo">
+          Notificaciones
+          @if (noLeidas() > 0) {
+            <span class="texto-secundario">({{ noLeidas() }} sin leer)</span>
+          }
+        </div>
+        @if (notificaciones.error(); as msj) {
+          <div class="alerta-error">
+            <mat-icon>error</mat-icon>
+            <span>{{ msj }}</span>
+          </div>
+        } @else if (notificaciones.cargando() && notificaciones.notificaciones().length === 0) {
+          <div class="panel-vacio"><mat-spinner diameter="28" /></div>
+        } @else if (notificaciones.notificaciones().length === 0) {
+          <div class="panel-vacio texto-secundario">No tenés notificaciones.</div>
+        } @else {
+          @for (n of notificaciones.notificaciones(); track n.id) {
+            <div class="notificacion" [class.no-leida]="!n.leida">
+              <mat-icon class="icono-tipo" [class]="'tipo-' + n.tipo">{{ iconoTipo[n.tipo] }}</mat-icon>
+              <div class="cuerpo">
+                <div class="mensaje">{{ n.mensaje }}</div>
+                <div class="fecha texto-secundario">{{ n.fecha | date: 'dd/MM/yyyy HH:mm' }}</div>
+              </div>
+              @if (!n.leida) {
+                <button
+                  mat-icon-button
+                  matTooltip="Marcar como leída"
+                  aria-label="Marcar como leída"
+                  (click)="marcarLeida(n)"
+                >
+                  <mat-icon>mark_email_read</mat-icon>
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+    </mat-menu>
+
+    <span class="usuario-nombre">{{ u.nombre }} {{ u.apellido }}</span>
+
+    <button
+      mat-icon-button
+      #tooltip="matTooltip"
+      [matTooltip]="'Tipo de usuario: ' + tipoUsuario()"
+      (click)="tooltip.toggle()"
+      [attr.aria-label]="'Tipo de usuario: ' + tipoUsuario()"
+    >
+      <mat-icon>info</mat-icon>
+    </button>
+
+    <button mat-button (click)="cerrarSesion()">
+      <mat-icon>logout</mat-icon>
+      <span class="ocultar-movil">Cerrar sesión</span>
+    </button>
+  } @else {
+    <span class="bienvenida">Bienvenido a la clínica virtual</span>
+  }
+</mat-toolbar>

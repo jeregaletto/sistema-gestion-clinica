@@ -1,0 +1,171 @@
+.contenedor-pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.encabezado-pagina {
+  margin-bottom: 24px;
+}
+
+.titulo-pagina {
+  font: var(--mat-sys-headline-medium);
+  margin: 0;
+}
+
+.subtitulo-pagina {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.tarjeta-filtros {
+  background: var(--mat-sys-surface);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: 16px 16px 8px;
+  margin-bottom: 20px;
+}
+
+.grilla-filtros {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  mat-form-field {
+    width: 240px;
+  }
+}
+
+.tabla-contenedor,
+.tabla-responsive {
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface);
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  min-width: 850px;
+  width: 100%;
+}
+
+.tabla-ancho-completo {
+  width: 100%;
+}
+
+.fila-clickeable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--mat-sys-surface-container-high);
+  }
+
+  &.fila-expandida {
+    background-color: var(--mat-sys-surface-container);
+  }
+}
+
+.fila-secundaria-detalle {
+  height: 0;
+
+  td {
+    padding: 0 !important;
+    border-bottom-width: 0;
+  }
+}
+
+.panel-detalle {
+  max-height: 0;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-lowest);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  &.abierto {
+    max-height: 250px;
+  }
+}
+
+.detalle-contenido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 16px 24px;
+}
+
+.item-detalle {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .titulo-detalle {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .valor-detalle {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.col-hora {
+  width: 90px;
+  white-space: nowrap;
+}
+
+.col-edad {
+  width: 90px;
+}
+
+.col-estado {
+  width: 130px;
+}
+
+.mat-column-acciones,
+.col-acciones {
+  width: 160px;
+  min-width: 160px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.btn-accion {
+  margin-left: 6px;
+}
+
+.historial-listo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: #2e7d32;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.chip-estado-confirmado {
+  --mat-chip-label-text-color: #0d47a1;
+  background-color: #bbdefb !important;
+}
+
+.chip-estado-atendido {
+  --mat-chip-label-text-color: #1b5e20;
+  background-color: #c8e6c9 !important;
+}
+
+.chip-estado-cancelado {
+  --mat-chip-label-text-color: #b71c1c;
+  background-color: #ffcdd2 !important;
+}

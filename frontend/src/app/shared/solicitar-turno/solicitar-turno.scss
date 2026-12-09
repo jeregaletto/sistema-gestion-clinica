@@ -1,0 +1,55 @@
+.stepper {
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.campo {
+  width: 420px;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+.campo-nota {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 8px;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.opciones {
+  display: block;
+  margin: 8px 0 16px;
+}
+
+.sin-opciones {
+  margin: 16px 0;
+}
+
+.titulo-resumen {
+  font: var(--mat-sys-title-medium);
+  margin: 16px 0 8px;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  max-width: 560px;
+  padding: 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+
+  dt {
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

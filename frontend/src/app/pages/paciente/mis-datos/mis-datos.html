@@ -1,0 +1,137 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Mis datos personales</h1>
+      <p class="subtitulo-pagina">Podés modificar tu email, teléfono, cobertura y contraseña</p>
+    </div>
+  </header>
+
+  <app-estado-lista [cargando]="cargando()" [error]="errorCarga()" (reintentar)="cargar()">
+    @if (perfil(); as p) {
+      <mat-card appearance="outlined" class="tarjeta">
+        @if (guardando()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        <mat-card-content>
+          @if (error(); as msj) {
+            <div class="alerta-error" role="alert">
+              <mat-icon>error</mat-icon>
+              <span>{{ msj }}</span>
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="guardar()" class="grilla" novalidate>
+            <h2 class="seccion completo">Datos personales (solo lectura)</h2>
+
+            <mat-form-field>
+              <mat-label>Nombre</mat-label>
+              <input matInput formControlName="nombre" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Apellido</mat-label>
+              <input matInput formControlName="apellido" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>DNI</mat-label>
+              <input matInput formControlName="dni" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Fecha de nacimiento</mat-label>
+              <input matInput formControlName="fechaNacimiento" />
+            </mat-form-field>
+
+            <h2 class="seccion completo">Datos de contacto y cobertura</h2>
+
+            <mat-form-field>
+              <mat-label>Email</mat-label>
+              <input matInput formControlName="email" type="email" autocomplete="email" />
+              @if (form.controls.email.hasError('required')) {
+                <mat-error>El email es obligatorio.</mat-error>
+              } @else if (form.controls.email.hasError('email')) {
+                <mat-error>Ingresá un email válido.</mat-error>
+              } @else if (form.controls.email.hasError('maxlength')) {
+                <mat-error>Máximo 30 caracteres.</mat-error>
+              } @else if (form.controls.email.hasError('duplicado')) {
+                <mat-error>Este email ya se encuentra registrado.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Teléfono</mat-label>
+              <input matInput formControlName="telefono" inputmode="numeric" maxlength="10" />
+              <mat-hint>Solo números, entre 6 y 10 dígitos</mat-hint>
+              @if (form.controls.telefono.hasError('required')) {
+                <mat-error>El teléfono es obligatorio.</mat-error>
+              } @else if (form.controls.telefono.hasError('pattern')) {
+                <mat-error>Ingresá entre 6 y 10 dígitos, sin espacios.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field class="completo">
+              <mat-label>Cobertura</mat-label>
+              <mat-select formControlName="idCobertura">
+                @for (c of coberturas(); track c.id) {
+                  <mat-option [value]="c.id">{{ c.nombre }}</mat-option>
+                }
+              </mat-select>
+              @if (form.controls.idCobertura.invalid) {
+                <mat-error>Seleccioná una cobertura.</mat-error>
+              }
+            </mat-form-field>
+
+            <h2 class="seccion completo">Cambiar contraseña <span class="texto-secundario">(opcional)</span></h2>
+
+            <mat-form-field>
+              <mat-label>Nueva contraseña</mat-label>
+              <input
+                matInput
+                formControlName="password"
+                [type]="ocultarPassword() ? 'password' : 'text'"
+                autocomplete="new-password"
+              />
+              <button
+                mat-icon-button
+                matSuffix
+                type="button"
+                (click)="ocultarPassword.set(!ocultarPassword())"
+                [attr.aria-label]="ocultarPassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+              >
+                <mat-icon>{{ ocultarPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+              </button>
+              <mat-hint>Mínimo 6 caracteres. Dejalo vacío para no cambiarla.</mat-hint>
+              @if (form.controls.password.hasError('minlength')) {
+                <mat-error>La contraseña debe tener al menos 6 caracteres.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Repetir nueva contraseña</mat-label>
+              <input
+                matInput
+                formControlName="confirmarPassword"
+                [type]="ocultarPassword() ? 'password' : 'text'"
+                autocomplete="new-password"
+              />
+              @if (form.controls.confirmarPassword.hasError('noCoinciden')) {
+                <mat-error>Las contraseñas no coinciden.</mat-error>
+              }
+            </mat-form-field>
+
+            <div class="completo acciones">
+              <button mat-button type="button" [disabled]="guardando() || form.pristine" (click)="descartar()">
+                Descartar cambios
+              </button>
+              <button mat-flat-button type="submit" [disabled]="guardando() || form.pristine || form.invalid">
+                <mat-icon>save</mat-icon>
+                Guardar cambios
+              </button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    }
+  </app-estado-lista>
+</div>

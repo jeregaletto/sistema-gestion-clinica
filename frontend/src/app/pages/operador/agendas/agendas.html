@@ -1,0 +1,97 @@
+<div class="contenedor-pagina">
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">Agenda y turnos</h1>
+      <p class="subtitulo-pagina">Médicos con agenda para la fecha y sede elegidas</p>
+    </div>
+    @if (esSedePropia()) {
+      <button mat-flat-button (click)="nuevaAgenda()" [disabled]="!sedePropia()">
+        <mat-icon>add</mat-icon>
+        Nueva agenda
+      </button>
+    }
+  </header>
+
+  <div class="tarjeta-filtros mat-elevation-z1">
+    <div class="grilla-filtros">
+      <mat-form-field>
+        <mat-label>Fecha</mat-label>
+        <input matInput [matDatepicker]="picker" [formControl]="fechaControl" />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-datepicker #picker />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Sede</mat-label>
+        <mat-select [formControl]="sedeControl">
+          @for (s of sedes(); track s.id) {
+            <mat-option [value]="s.id">{{ s.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (!esSedePropia()) {
+    <div class="alerta-info">
+      <mat-icon>visibility</mat-icon>
+      <span>Estás consultando otra sede: podés ver su agenda, pero solo podés modificar la de tu sede.</span>
+    </div>
+  }
+
+  <app-estado-lista
+    [cargando]="cargando()"
+    [error]="error()"
+    [vacio]="filas().length === 0"
+    mensajeVacio="No hay médicos con agenda para esta fecha y sede."
+    iconoVacio="event_busy"
+    (reintentar)="cargar()"
+  >
+    <div class="tabla-responsive mat-elevation-z1">
+      <table mat-table [dataSource]="filas()">
+        <ng-container matColumnDef="medico">
+          <th mat-header-cell *matHeaderCellDef>Médico</th>
+          <td mat-cell *matCellDef="let f"><strong>{{ f.nombre }}</strong></td>
+        </ng-container>
+        <ng-container matColumnDef="especialidad">
+          <th mat-header-cell *matHeaderCellDef>Especialidad</th>
+          <td mat-cell *matCellDef="let f">
+            @for (r of f.rangos; track r.id) {
+              <div class="linea">{{ r.especialidad_descripcion }}</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="horario">
+          <th mat-header-cell *matHeaderCellDef>Horario de atención</th>
+          <td mat-cell *matCellDef="let f">
+            @for (r of f.rangos; track r.id) {
+              <div class="linea">{{ r.hora_entrada }} a {{ r.hora_salida }} hs</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let f" class="col-acciones">
+            @if (esSedePropia()) {
+              <button mat-icon-button matTooltip="Editar agenda" aria-label="Editar agenda" (click)="editarAgenda(f)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                matTooltip="Ver turnos confirmados"
+                aria-label="Ver turnos confirmados"
+                (click)="verTurnos(f)"
+              >
+                <mat-icon>visibility</mat-icon>
+              </button>
+            } @else {
+              <span class="texto-secundario">Solo lectura</span>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let row; columns: columnas"></tr>
+      </table>
+    </div>
+  </app-estado-lista>
+</div>

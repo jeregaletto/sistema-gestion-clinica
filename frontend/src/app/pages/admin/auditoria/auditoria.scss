@@ -1,0 +1,86 @@
+.contenedor-pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.encabezado-pagina {
+  margin-bottom: 24px;
+}
+
+.titulo-pagina {
+  font: var(--mat-sys-headline-medium);
+  margin: 0;
+}
+
+.subtitulo-pagina {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.tarjeta-filtros {
+  background: var(--mat-sys-surface);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: 16px 16px 8px;
+  margin-bottom: 20px;
+}
+
+.grilla-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.acciones-filtros {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.tabla-contenedor {
+  border-radius: var(--mat-sys-corner-medium);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+}
+
+.tabla-ancho-completo {
+  width: 100%;
+}
+
+.col-fecha {
+  width: 140px;
+  white-space: nowrap;
+}
+
+.usuario-celda {
+  display: flex;
+  flex-direction: column;
+}
+
+.col-detalle {
+  max-width: 350px;
+  word-break: break-word;
+}
+
+.entidad-tag {
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.chip-accion-alta {
+  --mat-chip-label-text-color: #1b5e20;
+  background-color: #c8e6c9 !important;
+}
+
+.chip-accion-modificacion {
+  --mat-chip-label-text-color: #0d47a1;
+  background-color: #bbdefb !important;
+}
+
+.chip-accion-baja {
+  --mat-chip-label-text-color: #b71c1c;
+  background-color: #ffcdd2 !important;
+}

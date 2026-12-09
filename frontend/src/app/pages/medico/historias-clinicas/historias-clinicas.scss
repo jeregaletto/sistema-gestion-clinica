@@ -1,0 +1,41 @@
+.titulo-seccion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--mat-sys-title-large);
+  margin: 8px 0 16px;
+
+  .texto-secundario {
+    font: var(--mat-sys-body-large);
+  }
+}
+
+.lista-registros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avatar {
+  color: var(--mat-sys-primary);
+  font-size: 32px;
+  width: 40px;
+  height: 40px;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+
+  dt {
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    white-space: pre-line;
+  }
+}

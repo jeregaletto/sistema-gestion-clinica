@@ -1,0 +1,124 @@
+.contenedor-pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.encabezado-pagina {
+  margin-bottom: 24px;
+}
+
+.titulo-pagina {
+  font: var(--mat-sys-headline-medium);
+  margin: 0;
+}
+
+.subtitulo-pagina {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.tarjeta-filtro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--mat-sys-surface);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.campo-rango {
+  width: 320px;
+}
+
+.grilla-reportes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+  gap: 24px;
+}
+
+.tarjeta-metrica {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+
+  mat-card-header {
+    margin-bottom: 16px;
+  }
+}
+
+.contenido-metrica {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.valor-metrica {
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+  text-align: center;
+  margin: 16px 0 8px;
+}
+
+.subtitulo-metrica {
+  text-align: center;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0;
+}
+
+.sin-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 16px;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    opacity: 0.5;
+  }
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.tabla-contenedor {
+  border-radius: var(--mat-sys-corner-medium);
+  overflow: hidden;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.tabla-ancho-completo {
+  width: 100%;
+}
+
+.col-pos {
+  width: 48px;
+  text-align: center;
+}
+
+.col-cant {
+  width: 100px;
+  text-align: right;
+}
+
+.badge-atendidos {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-weight: 600;
+}
