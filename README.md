@@ -25,6 +25,16 @@ Es un monorepo con dos aplicaciones que se comunican por una API REST:
 - **Paciente:** solicitud de turnos paso a paso (especialidad → sede → médico → fecha → horario) con disponibilidad calculada por el servidor; consulta y cancelación de sus turnos; acceso a su historial; edición de sus datos de contacto.
 - **Todos los roles:** notificaciones con contador de no leídas e inicio de sesión con JWT.
 
+## Capturas
+
+| Inicio de sesión | Administrador: reportes |
+| --- | --- |
+| ![Login](docs/screenshots/01-login.png) | ![Reportes](docs/screenshots/02-admin-reportes.png) |
+| **Administrador: usuarios** | **Médico: agenda** |
+| ![Usuarios](docs/screenshots/03-admin-usuarios.png) | ![Agenda del médico](docs/screenshots/04-medico-agenda.png) |
+| **Paciente: solicitud de turno en 6 pasos** | |
+| ![Solicitar turno](docs/screenshots/05-paciente-solicitar-turno.png) | |
+
 ## Aspectos técnicos destacados
 
 - **Autenticación y autorización por rol** con JWT y contraseñas hasheadas con bcrypt. El backend valida el rol en cada endpoint; el frontend suma guards de ruta y un interceptor que cierra la sesión cuando el token vence.
@@ -42,7 +52,8 @@ Requisitos: Node.js 20 o superior y MySQL / MariaDB.
 **1. Base de datos**
 
 ```bash
-mysql -u root -p < backend/sql/clinica.sql
+mysql -u root -p -e "CREATE DATABASE clinica CHARACTER SET utf8mb4;"
+mysql -u root -p clinica < backend/sql/clinica.sql
 ```
 
 **2. Backend** (http://localhost:3000)
